@@ -71,3 +71,10 @@ Pull requests should explain the behavior change, list verification commands,
 link related issues or plans, and include screenshots or recordings for visual
 or gameplay changes. Call out environment or deployment changes, such as
 `VITE_WS_URL` or `ALLOWED_ORIGINS`; never commit local `.env` secrets.
+
+
+## Supabase
+
+Run Supabase work through the CLI yourself (`npx supabase`, project already
+linked) instead of asking the user to do it. See CLAUDE.md for the
+no-`db push` caveat and the `db query --remote -f` pattern.

@@ -17,6 +17,7 @@ import gkOrangeBlazeThumbSrc from '../assets/gk/orange-blaze_thumb.png'
 import gkOrangeBlazeIdleSrc from '../assets/gk/orange-blaze.png'
 import gkOrangeBlazeDiveSrc from '../assets/gk/orange-blaze_dive.png'
 import ronaldoThumbSrc from '../assets/ronaldo-thumb.png'
+import neymarThumbSrc from '../assets/neymar-thumb.png'
 import ballGoldTrimSrc from '../assets/sprites/ball/gold-trim.png'
 import ballGoldTrimSpinSrc from '../assets/sprites/ball/gold-trim_spin.png'
 import ballCarnivalSwirlSrc from '../assets/sprites/ball/carnival-swirl.png'
@@ -63,12 +64,14 @@ export const CATALOGUE: ShopItem[] = [
   { id: 'gk_coral_guard', name: 'Coral Guard Keeper', slot: 'gkSkin', price: GK_SKIN_PRICE },
   { id: 'gk_orange_blaze', name: 'Orange Blaze Keeper', slot: 'gkSkin', price: GK_SKIN_PRICE },
   { id: 'striker_ronaldo', name: 'Portugal Striker', slot: 'striker', price: STRIKER_PRICE },
+  { id: 'striker_neymar', name: 'Brazil Striker', slot: 'striker', price: STRIKER_PRICE },
 ]
 
 /** Striker items map to the pitch's `StrikerSkin`; an id with no entry here
  * (including 'default') plays as the stock striker. */
-export const STRIKER_SKIN_SOURCES: Record<string, { thumb: string; skin: 'ronaldo' }> = {
+export const STRIKER_SKIN_SOURCES: Record<string, { thumb: string; skin: 'ronaldo' | 'neymar' }> = {
   striker_ronaldo: { thumb: ronaldoThumbSrc, skin: 'ronaldo' },
+  striker_neymar: { thumb: neymarThumbSrc, skin: 'neymar' },
 }
 
 /** Audio for each goal-sound item. Keyed by the catalogue id above; an id with
@@ -133,7 +136,7 @@ export const GK_SKIN_SOURCES: Record<string, { thumb: string; idle: string; dive
 }
 
 /** The pitch skin for an equipped striker item id. */
-export function strikerSkinFor(itemId: string): 'default' | 'ronaldo' {
+export function strikerSkinFor(itemId: string): 'default' | 'ronaldo' | 'neymar' {
   return STRIKER_SKIN_SOURCES[itemId]?.skin ?? 'default'
 }
 

@@ -244,3 +244,22 @@ specific task:
 
 ## Additional Notes
 - Treat a question as a question â€” answer it, then stop. Treat an imperative ("add," "fix," "build") as the go-ahead to work: make reasonable assumptions, no preamble/summaries, only ask if genuinely blocked. Don't explain things I didn't ask about.
+
+## Supabase: use the CLI, don't hand it to the user
+
+Anything doable through the Supabase CLI (migrations, SQL, function deploys,
+secrets) is the agent's job to run, not the user's. Don't end with "run this
+migration yourself" when the CLI can do it.
+
+- There is no global `supabase` binary; use `npx supabase`. The project is
+  already linked (`FootballTriviaBattle`, ref `vwnponxrnjnkytgivjzr`).
+- Commands target the **local** stack by default; pass `--remote` for the
+  linked production project.
+- The remote `supabase_migrations` history is empty (migrations were applied
+  by hand), so **do not use `supabase db push`** — it would replay all of
+  them. Apply a single migration with
+  `npx supabase db query --remote -f supabase/migrations/NNNN_name.sql`.
+- Verify with a read-only query:
+  `npx supabase db query --remote --read-only "select ..."`.
+- Production writes need `--yes` from an agent run. When the user has asked
+  for the change, pass it; otherwise ask first.

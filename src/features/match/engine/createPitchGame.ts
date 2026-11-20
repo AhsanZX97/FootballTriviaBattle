@@ -11,6 +11,8 @@ import strikerShootSrc from '../../../assets/striker-shoot-strip.png'
 import strikerShootFrames from '../../../assets/striker-shoot-strip.json'
 import ronaldoSrc from '../../../assets/ronaldo-idle-strip.png'
 import ronaldoShootSrc from '../../../assets/ronaldo-shoot-strip.png'
+import neymarSrc from '../../../assets/neymar-idle-strip.png'
+import neymarShootSrc from '../../../assets/neymar-shoot-strip.png'
 import opponentSrc from '../../../assets/opponent-idle-strip.png'
 import opponentShootSrc from '../../../assets/opponent-shoot-strip.png'
 
@@ -22,6 +24,10 @@ const opponentShootSheet: Sheet = { src: opponentShootSrc, columns: 6, rows: 1, 
 /** Nine cells of 188px, played at the source GIF's 180ms per frame. */
 const ronaldoSheet: Sheet = { src: ronaldoSrc, columns: 9, rows: 1 }
 const RONALDO_IDLE_MS = 180
+/** Neymar's idle: nine 188px cells at the source GIF's 220ms. His kick strip is cell-for-cell the default striker's. */
+const neymarSheet: Sheet = { src: neymarSrc, columns: 9, rows: 1 }
+const neymarShootSheet: Sheet = { src: neymarShootSrc, columns: 6, rows: 1, frames: strikerShootFrames.frames }
+const NEYMAR_IDLE_MS = 220
 // His kick strip is laid out cell-for-cell like the default striker's, so it shares the frame data.
 const ronaldoShootSheet: Sheet = { src: ronaldoShootSrc, columns: 6, rows: 1, frames: strikerShootFrames.frames }
 /** The kick cells leave room below the feet for the follow-through step. */
@@ -47,7 +53,7 @@ export function createPitchGame(parent: HTMLElement, initial: PitchState, callba
   for (const art of [stock, resolvePitchArt({ ...initial, stage: 'shoot' }), resolvePitchArt({ ...initial, stage: 'keep' })]) {
     for (const sheet of [art.idle, art.dive, art.ball, art.spin]) sheets.set(sheet.src, sheet)
   }
-  for (const sheet of [strikerSheet, strikerShootSheet, opponentSheet, opponentShootSheet, ronaldoSheet, ronaldoShootSheet]) sheets.set(sheet.src, sheet)
+  for (const sheet of [strikerSheet, strikerShootSheet, opponentSheet, opponentShootSheet, ronaldoSheet, ronaldoShootSheet, neymarSheet, neymarShootSheet]) sheets.set(sheet.src, sheet)
 
   class MatchPitch extends Phaser.Scene {
     private pitch!: Phaser.GameObjects.Image
@@ -184,9 +190,10 @@ export function createPitchGame(parent: HTMLElement, initial: PitchState, callba
       if (state.striker) {
         // When we are defending, the opponent is the one taking the kick: his kit, same moves.
         const ronaldo = state.strikerSkin === 'ronaldo' && state.stage !== 'keep'
+        const neymar = state.strikerSkin === 'neymar' && state.stage !== 'keep'
         const [idleSheet, shootSheet] = state.stage === 'keep'
           ? [opponentSheet, opponentShootSheet]
-          : ronaldo ? [ronaldoSheet, ronaldoShootSheet] : [strikerSheet, strikerShootSheet]
+          : neymar ? [neymarSheet, neymarShootSheet] : ronaldo ? [ronaldoSheet, ronaldoShootSheet] : [strikerSheet, strikerShootSheet]
         const kicking = !!state.feedback && this.textures.exists(shootSheet.src)
         const idleWidth = layout.width * 0.043
         if (kicking) {
@@ -198,7 +205,7 @@ export function createPitchGame(parent: HTMLElement, initial: PitchState, callba
             .setPosition(...position({ x: run.x, y: run.y }))
             .setFlipX(false)
         } else {
-          const strikerFrame = reducedMotion ? 0 : Math.floor(this.idleElapsed / (ronaldo ? RONALDO_IDLE_MS : 250))
+          const strikerFrame = reducedMotion ? 0 : Math.floor(this.idleElapsed / (neymar ? NEYMAR_IDLE_MS : ronaldo ? RONALDO_IDLE_MS : 250))
           this.actor(this.striker, idleSheet, idleSheet, strikerFrame, idleWidth)
           this.striker.setOrigin(0.5, 1).setPosition(...position(STRIKER_SPOT))
         }
