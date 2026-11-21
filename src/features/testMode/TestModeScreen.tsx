@@ -208,7 +208,7 @@ export function TestModeScreen({ onExit }: Props) {
             <button
               type="button"
               className="testmode__btn"
-              onClick={() => setStrikerSkin((s) => (s === 'default' ? 'ronaldo' : s === 'ronaldo' ? 'neymar' : 'default'))}
+              onClick={() => setStrikerSkin((s) => (s === 'default' ? 'ronaldo' : s === 'ronaldo' ? 'neymar' : s === 'neymar' ? 'mbappe' : 'default'))}
             >
               Striker: {strikerSkin}
             </button>

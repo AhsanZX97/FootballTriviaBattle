@@ -15,7 +15,7 @@ export interface PitchState extends PitchSkins {
   strikerSkin?: StrikerSkin
 }
 
-export type StrikerSkin = 'default' | 'ronaldo' | 'neymar'
+export type StrikerSkin = 'default' | 'ronaldo' | 'neymar' | 'mbappe'
 
 export interface PitchCallbacks {
   onEvent: (event: ShotEvent, outcome: SceneFeedback) => void
