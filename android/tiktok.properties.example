@@ -1,0 +1,8 @@
+# Copy this to `android/tiktok.properties` (gitignored) and fill in your value.
+# app/build.gradle reads it and generates the tiktok_app_secret string, which
+# TikTokPlugin uses to start the TikTok App Events SDK. Without the file the
+# secret reads UNSET and the SDK never starts.
+#
+# appSecret: TikTok Events Manager > the app's data source > Set up app events
+#   > SDK setup guide > Initialise app > App Secret.
+appSecret=UNSET

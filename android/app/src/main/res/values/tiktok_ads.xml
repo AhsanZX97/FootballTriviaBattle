@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- TikTok App Events SDK. The app id is the TikTok App ID registered on the
-         ad account. The secret comes from TikTok Events Manager > this app >
-         Settings; while it reads UNSET the SDK is never initialised, so an
-         unconfigured build sends nothing to TikTok. -->
+         ad account. The secret is not here: app/build.gradle generates
+         tiktok_app_secret from the gitignored android/tiktok.properties, and
+         while that is missing it reads UNSET, so the SDK is never initialised
+         and an unconfigured build sends nothing to TikTok. -->
     <string name="tiktok_app_id" translatable="false">7712913952170164231</string>
-    <string name="tiktok_app_secret" translatable="false">UNSET</string>
 </resources>

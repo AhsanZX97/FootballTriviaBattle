@@ -20,6 +20,14 @@ if (playPropertiesFile.exists()) {
     playProperties.load(new FileInputStream(playPropertiesFile))
 }
 
+// TikTok app secret, same gitignored-properties pattern. Absent file = the
+// secret reads UNSET and the SDK never starts, so the build still works.
+def tiktokPropertiesFile = rootProject.file("tiktok.properties")
+def tiktokProperties = new Properties()
+if (tiktokPropertiesFile.exists()) {
+    tiktokProperties.load(new FileInputStream(tiktokPropertiesFile))
+}
+
 android {
     namespace = "com.degreatahsan.footballtriviabattle"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -29,6 +37,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 15
         versionName "1.4.3"
+        resValue "string", "tiktok_app_secret", tiktokProperties.getProperty("appSecret", "UNSET")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

@@ -26,6 +26,8 @@ play-publisher*.json
 # Path to the Play publishing service account key (play.properties.example is
 # committed as the template). Never commit the real one.
 play.properties
+# TikTok app secret (tiktok.properties.example is the committed template).
+tiktok.properties
 
 # Editor directories and files
 .vscode/*
