@@ -1,2 +1,2 @@
-- Smoother striker and opponent kick animations
+- New striker animations and player sprites
 - Bug fixes and performance improvements
