@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { isNative } from './services/platform'
 import { initAnalytics } from './services/analytics'
+import { consent } from './services/consent'
 import './index.css'
 import App from './App.tsx'
 
@@ -26,6 +27,8 @@ if (isNative) {
     initAnalytics()
     render()
     hideSplash()
+    // After the splash, so the consent form (where one is owed) can be seen.
+    void consent.gather()
   })
 } else {
   initAnalytics()

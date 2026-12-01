@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { consent } from './consent'
 import { isNative } from './platform'
 
 /** Google's public test banner unit — always fills, safe to click. */
@@ -75,7 +76,10 @@ function admob() {
 export async function showBottomBanner(): Promise<void> {
   if (!isNative) return
   try {
+    if (!(await consent.gather()).canRequestAds) return
     const { AdMob, BannerAdPosition, BannerAdSize } = await admob()
+    // the consent form can take a while: the screen that wanted a banner may be gone
+    if (!bannerDesired || suppressCount > 0) return
     if (bannerCreated) {
       await AdMob.resumeBanner()
     } else {
@@ -176,6 +180,7 @@ export async function showRewardedAd(): Promise<RewardedAdOutcome> {
   // fullscreen ad.
   const releaseBanner = pushBannerSuppressed()
   try {
+    if (!(await consent.gather()).canRequestAds) return 'unavailable'
     const { AdMob, RewardAdPluginEvents } = await admob()
     // Rejects when the ad fails to load (no fill, no network) — caught below.
     await AdMob.prepareRewardVideoAd({ adId: rewarded.adId, isTesting: rewarded.isTesting })

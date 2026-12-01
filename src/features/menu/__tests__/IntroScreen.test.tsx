@@ -53,6 +53,17 @@ vi.mock('../../levels/store', () => ({
   },
 }))
 
+let privacy = { privacyOptionsRequired: false }
+const openPrivacyOptions = vi.fn(async () => {})
+vi.mock('../../../services/consent', () => ({
+  consent: {
+    getState: () => privacy,
+    subscribe: () => () => {},
+    gather: async () => ({ canRequestAds: false }),
+    openPrivacyOptions: () => openPrivacyOptions(),
+  },
+}))
+
 import { LEVELS } from '../../../game/levels/manifest'
 import { IntroScreen } from '../IntroScreen'
 
@@ -227,5 +238,23 @@ describe('IntroScreen — on-device progress', () => {
     render(<IntroScreen />)
 
     expect(screen.queryByRole('button', { name: /\+\d+ COINS/i })).toBeNull()
+  })
+})
+
+describe('IntroScreen privacy options', () => {
+  it('offers no privacy button where consent does not apply', () => {
+    privacy = { privacyOptionsRequired: false }
+    render(<IntroScreen />)
+
+    expect(screen.queryByRole('button', { name: 'PRIVACY' })).toBeNull()
+  })
+
+  it('reopens the consent choices from the privacy button where required', () => {
+    privacy = { privacyOptionsRequired: true }
+    render(<IntroScreen />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'PRIVACY' }))
+
+    expect(openPrivacyOptions).toHaveBeenCalledOnce()
   })
 })

@@ -24,6 +24,12 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // TikTok App Events SDK is only published to JitPack. Scoped to its
+        // group so no other dependency can ever resolve from there.
+        maven {
+            url 'https://jitpack.io'
+            content { includeGroup 'com.github.tiktok' }
+        }
     }
 }
 

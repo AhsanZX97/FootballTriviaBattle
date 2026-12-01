@@ -14,4 +14,6 @@ ext {
     androidxEspressoCoreVersion = '3.7.0'
     cordovaAndroidVersion = '14.0.1'
     playGamesVersion = '20.1.2'
+    tiktokBusinessSdkVersion = '1.7.1'
+    installReferrerVersion = '2.2'
 }

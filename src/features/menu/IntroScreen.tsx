@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { useBottomBanner } from '../../services/ads'
+import { consent } from '../../services/consent'
 import bg from '../../assets/bg.jpg'
 import logo from '../../assets/logo.png'
 import coinSprite from '../../assets/sprites/coin.png'
@@ -36,6 +37,7 @@ export function IntroScreen({ onPlayNow, onOpenLevel, onSignIn, onShop, onTestMo
   const levels = useSyncExternalStore(levelStore.subscribe, levelStore.getState)
   const signedIn = auth.status === 'signedIn'
   const dev = useDevMode()
+  const { privacyOptionsRequired } = useSyncExternalStore(consent.subscribe, consent.getState)
 
   return (
     <main className="intro home">
@@ -70,6 +72,17 @@ export function IntroScreen({ onPlayNow, onOpenLevel, onSignIn, onShop, onTestMo
         ) : (
           <button type="button" className="intro__play intro__play--secondary home__chip" onClick={onSignIn}>
             <span className="intro__play-label">{t('intro.signIn')}</span>
+          </button>
+        )}
+
+        {/* Where consent applies, the player must be able to change their answer. */}
+        {privacyOptionsRequired && (
+          <button
+            type="button"
+            className="intro__play intro__play--secondary home__chip"
+            onClick={() => void consent.openPrivacyOptions()}
+          >
+            <span className="intro__play-label">PRIVACY</span>
           </button>
         )}
       </div>

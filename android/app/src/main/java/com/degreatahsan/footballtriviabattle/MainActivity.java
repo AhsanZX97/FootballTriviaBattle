@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         // lists npm plugins `cap sync` found), so this registration is what
         // makes PlayGames reachable from JS. Must precede super.onCreate.
         registerPlugin(PlayGamesPlugin.class);
+        registerPlugin(TikTokPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

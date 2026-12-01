@@ -85,6 +85,10 @@ dependencies {
     implementation project(':capacitor-android')
     // Play Games Services v2 — automatic sign-in, read by PlayGamesPlugin.java.
     implementation "com.google.android.gms:play-services-games-v2:$playGamesVersion"
+    // TikTok App Events SDK  reports installs to TikTok so paid campaigns can
+    // be measured. Starts only after consent, and never while tiktok_app_secret is UNSET.
+    implementation "com.github.tiktok:tiktok-business-android-sdk:$tiktokBusinessSdkVersion"
+    implementation "com.android.installreferrer:installreferrer:$installReferrerVersion"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
