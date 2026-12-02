@@ -1,2 +1,1 @@
-- Fixes ads and rewarded videos not loading
-- Fixes privacy choices not appearing for players in the UK and Europe
+- The Shop has a fresh new look on the home screen: find balls, skins and sounds more easily
