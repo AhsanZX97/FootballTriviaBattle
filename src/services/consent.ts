@@ -32,13 +32,15 @@ export type ConsentDeps = {
 
 type AdPermission = { canRequestAds: boolean }
 
-const admob = () => import('@capacitor-community/admob').then((m) => m.AdMob)
+// Resolves to the module, never to `AdMob` itself: a Capacitor plugin proxy
+// answers to any property, `then` included, so a promise handed one never settles.
+const admobModule = () => import('@capacitor-community/admob')
 
 const nativeDeps: ConsentDeps = {
   isNative,
-  requestInfo: async () => (await admob()).requestConsentInfo(),
-  showForm: async () => (await admob()).showConsentForm(),
-  showPrivacyOptions: async () => (await admob()).showPrivacyOptionsForm(),
+  requestInfo: async () => (await admobModule()).AdMob.requestConsentInfo(),
+  showForm: async () => (await admobModule()).AdMob.showConsentForm(),
+  showPrivacyOptions: async () => (await admobModule()).AdMob.showPrivacyOptionsForm(),
   readTcf: () => TikTok.readConsent(),
   startTikTok: () => TikTok.start(),
   stopTikTok: () => TikTok.stop(),
