@@ -1,3 +1,2 @@
-- New striker animations and player sprites
-- New privacy choices for players in the UK and Europe
-- Bug fixes and performance improvements
+- Fixes ads and rewarded videos not loading
+- Fixes privacy choices not appearing for players in the UK and Europe
