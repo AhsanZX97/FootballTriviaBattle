@@ -3,6 +3,7 @@ import { useBottomBanner } from '../../services/ads'
 import { consent } from '../../services/consent'
 import bg from '../../assets/bg.jpg'
 import logo from '../../assets/logo.png'
+import ball from '../../assets/ball.png'
 import coinSprite from '../../assets/sprites/coin.png'
 import playVsHuman from '../../assets/levels/play-vs-human.png'
 import { LEVELS } from '../../game/levels/manifest'
@@ -47,10 +48,6 @@ export function IntroScreen({ onPlayNow, onOpenLevel, onSignIn, onShop, onTestMo
       <div className="intro__scanlines" aria-hidden />
       <div className="home__fixed">
       <div className="home__header">
-        <button type="button" className="intro__play intro__play--secondary home__chip" onClick={onShop}>
-          <span className="intro__play-label">{t('intro.shop')}</span>
-        </button>
-
         {__TEST_MODE__ && onTestMode && (
           <button type="button" className="intro__play intro__play--secondary home__chip" onClick={onTestMode}>
             <span className="intro__play-label">TEST MODE</span>
@@ -111,6 +108,20 @@ export function IntroScreen({ onPlayNow, onOpenLevel, onSignIn, onShop, onTestMo
           </span>
           <span className="pixel-card__arrow" aria-hidden>
             ▸
+          </span>
+        </button>
+
+        <button type="button" className="home-shop" onClick={onShop}>
+          <span className="home-shop__awning" aria-hidden />
+          <span className="home-shop__body">
+            <span className="home-shop__window" aria-hidden>
+              <img className="home-shop__ball" src={ball} alt="" />
+            </span>
+            <span className="home-shop__text">
+              <span className="home-shop__title">{t('intro.shop')}</span>
+              <span className="home-shop__sub">BALLS · SKINS · SOUNDS</span>
+            </span>
+            <span className="home-shop__open">OPEN</span>
           </span>
         </button>
 

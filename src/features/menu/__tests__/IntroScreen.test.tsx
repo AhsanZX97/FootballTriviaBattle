@@ -176,6 +176,15 @@ describe('IntroScreen', () => {
     expect(onShop).toHaveBeenCalled()
   })
 
+  it('shows the shop banner between Play vs Human and the levels', () => {
+    render(<IntroScreen />)
+    const banner = screen.getByRole('button', { name: /shop/i })
+    const levels = screen.getByRole('region', { name: 'Levels' })
+    expect(banner.textContent).toMatch(/balls · skins · sounds/i)
+    expect(banner.previousElementSibling?.textContent).toMatch(/human/i)
+    expect(banner.nextElementSibling).toBe(levels)
+  })
+
   it('offers the dev test mode only when the app wires it up', () => {
     const onTestMode = vi.fn()
     const { unmount } = render(<IntroScreen />)
