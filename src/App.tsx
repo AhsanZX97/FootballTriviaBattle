@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { IntroScreen } from './features/menu/IntroScreen'
 import { TopBar } from './features/menu/components/TopBar'
-import { TwitterLink } from './features/menu/components/TwitterLink'
+import { SettingsPopup } from './features/menu/components/SettingsPopup'
 import { MatchScreen } from './features/match/MatchScreen'
 import { matchStore } from './features/match/store'
 import { LobbyScreen } from './features/lobby/LobbyScreen'
@@ -55,6 +55,7 @@ function App() {
   // Shop opened from the intro menu. App owns it for the same reason as the
   // friends picker — the intro screen stays free of the shop's module graph.
   const [shopOpen, setShopOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   // "Get coins" popup, opened by tapping the top-bar coin counter. App owns it
   // for the same reason as the shop, and because the counter lives in TopBar.
   const [getCoinsOpen, setGetCoinsOpen] = useState(false)
@@ -80,6 +81,7 @@ function App() {
     dailyClaimable &&
     !dailyDismissed &&
     !shopOpen &&
+    !settingsOpen &&
     !getCoinsOpen &&
     !challengeMatch
 
@@ -141,12 +143,19 @@ function App() {
   useEffect(() => {
     getCoinsOpenRef.current = getCoinsOpen
   }, [getCoinsOpen])
+  const settingsOpenRef = useRef(settingsOpen)
+  useEffect(() => {
+    settingsOpenRef.current = settingsOpen
+  }, [settingsOpen])
 
   // A match can start while the popup is open (an accepted friend challenge
   // runs its countdown over the top of it), so close it on the way in rather
   // than have it reappear when the match ends.
   useEffect(() => {
-    if (screen === 'match') setGetCoinsOpen(false)
+    if (screen === 'match') {
+      setGetCoinsOpen(false)
+      setSettingsOpen(false)
+    }
   }, [screen])
 
   // Finish any coin-pack purchase the app died in the middle of — paid for at
@@ -166,6 +175,7 @@ function App() {
         // The coins popup can be open over intro, lobby or auth, and back
         // should dismiss it before it navigates anywhere.
         if (s !== 'match' && getCoinsOpenRef.current) setGetCoinsOpen(false)
+        else if (s !== 'match' && settingsOpenRef.current) setSettingsOpen(false)
         else if (s === 'intro' && shopOpenRef.current) setShopOpen(false)
         else if (s === 'intro') void CapApp.exitApp()
         else if (s === 'levelQuestion') setScreen('level')
@@ -252,19 +262,18 @@ function App() {
           setLevel(n)
           setScreen('level')
         }}
-        onSignIn={() => setScreen('auth')}
         onShop={() => setShopOpen(true)}
-        onTestMode={TestModeScreen ? () => setScreen('test') : undefined}
       />
     )
   }
 
   return (
     <>
-      <TopBar screen={onPitch ? 'match' : screen} onGetCoins={() => setGetCoinsOpen(true)} />
-      {/* the dev's X handle, corner-parked on the menus; a match keeps its
-          corners for the scoreboard and the kick */}
-      {!onPitch && <TwitterLink />}
+      <TopBar
+        screen={onPitch ? 'match' : screen}
+        onGetCoins={() => setGetCoinsOpen(true)}
+        onSettings={() => setSettingsOpen(true)}
+      />
       {!onPitch && <ChallengeOverlay />}
       {content}
       {friendsPickerOpen && screen === 'lobby' && (
@@ -277,6 +286,13 @@ function App() {
         />
       )}
       {shopOpen && screen === 'intro' && <ShopPopup onClose={() => setShopOpen(false)} />}
+      {settingsOpen && screen !== 'match' && (
+        <SettingsPopup
+          onClose={() => setSettingsOpen(false)}
+          onSignIn={() => setScreen('auth')}
+          onTestMode={TestModeScreen ? () => setScreen('test') : undefined}
+        />
+      )}
       {getCoinsOpen && screen !== 'match' && (
         <GetCoinsPopup onClose={() => setGetCoinsOpen(false)} />
       )}

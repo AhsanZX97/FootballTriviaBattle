@@ -22,7 +22,38 @@
 
 /* keep the whole bar clear of the status bar / notch on native */
 .native .topbar {
-  padding-top: calc(12px + env(safe-area-inset-top));
-  padding-left: calc(12px + env(safe-area-inset-left));
-  padding-right: calc(12px + env(safe-area-inset-right));
+  padding-top: max(8px, calc(env(safe-area-inset-top) - 12px));
+  padding-left: calc(16px + env(safe-area-inset-left));
+  padding-right: calc(16px + env(safe-area-inset-right));
+}
+
+/* Settings gear: the same coin-disc art, size and shadow as the profile icon. */
+.topbar__gear {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.6));
+}
+
+.topbar__gear-img {
+  width: 44px;
+  height: 44px;
+  image-rendering: auto;
+}
+
+.topbar__gear:active {
+  transform: translate(2px, 2px);
+}
+
+@media (max-width: 360px) {
+  .topbar__gear-img {
+    width: 32px;
+    height: 32px;
+  }
 }

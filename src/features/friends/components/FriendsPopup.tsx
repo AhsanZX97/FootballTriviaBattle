@@ -15,18 +15,20 @@ type Props = {
   onClose: () => void
   /** Challenge a friend to a live 1v1 (wired to the presence store by the parent). */
   onChallenge?: (friendId: string, username: string) => void
+  /** Tab to open on, for entry points that mean a specific one. */
+  initialTab?: Tab
 }
 
 /** Modal shell for the player's account: their friends, and the Customize tab
  * for equipping what they own (buying lives in the shop). Refreshes the
  * friend/request lists on open. */
-export function FriendsPopup({ onClose, onChallenge }: Props) {
+export function FriendsPopup({ onClose, onChallenge, initialTab }: Props) {
   const t = useT()
   const auth = useSyncExternalStore(authStore.subscribe, authStore.getState)
   const signedIn = auth.status === 'signedIn'
   // Friends is the one tab that cannot work at all without an account, so a
   // signed-out player opens on Daily — something they can actually use.
-  const [tab, setTab] = useState<Tab>(signedIn ? 'friends' : 'daily')
+  const [tab, setTab] = useState<Tab>(initialTab ?? (signedIn ? 'friends' : 'daily'))
 
   // Hide the native bottom banner while open: the username search field opens
   // the Android keyboard, which otherwise shoves the banner up over the popup.

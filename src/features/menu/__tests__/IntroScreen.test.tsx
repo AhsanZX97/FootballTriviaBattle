@@ -18,13 +18,11 @@ const signedOut = (): AuthState => ({
 })
 
 let authState: AuthState = signedOut()
-const signOut = vi.fn(async () => {})
 const clearWelcomeNotice = vi.fn()
 vi.mock('../../auth/store', () => ({
   authStore: {
     getState: () => authState,
     subscribe: () => () => {},
-    signOut: () => signOut(),
     clearWelcomeNotice: () => clearWelcomeNotice(),
   },
 }))
@@ -53,15 +51,8 @@ vi.mock('../../levels/store', () => ({
   },
 }))
 
-let privacy = { privacyOptionsRequired: false }
-const openPrivacyOptions = vi.fn(async () => {})
-vi.mock('../../../services/consent', () => ({
-  consent: {
-    getState: () => privacy,
-    subscribe: () => () => {},
-    gather: async () => ({ canRequestAds: false }),
-    openPrivacyOptions: () => openPrivacyOptions(),
-  },
+vi.mock('../../challenges/components/DailyChallengeCard', () => ({
+  DailyChallengeCard: () => <div data-testid="daily-card" />,
 }))
 
 import { LEVELS } from '../../../game/levels/manifest'
@@ -71,23 +62,36 @@ beforeEach(() => {
   authState = signedOut()
   localProgress = { coins: 0, matches: [] }
   levelState = emptyLevels()
-  signOut.mockClear()
   clearWelcomeNotice.mockClear()
 })
 
 describe('IntroScreen', () => {
-  it('offers Play vs Human, the level list, Shop and Sign In', () => {
+  it('offers Play 1v1, the current level, Shop and an all-levels toggle', () => {
     render(<IntroScreen />)
-    expect(screen.getByRole('button', { name: /play vs human/i })).toBeDefined()
+    expect(screen.getByRole('button', { name: /play 1v1/i })).toBeDefined()
     expect(screen.getByRole('button', { name: /^level 1,/i })).toBeDefined()
+    expect(screen.getByRole('button', { name: /shop/i })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'ALL LEVELS' })).toBeDefined()
     expect(screen.getAllByRole('button')).toHaveLength(4)
     expect(screen.queryByRole('button', { name: /cpu/i })).toBeNull()
   })
 
-  it('calls onPlayNow when Play vs Human is clicked', () => {
+  it('no longer carries Sign In, language or privacy chips on the home screen', () => {
+    render(<IntroScreen />)
+    expect(screen.queryByRole('button', { name: /sign (in|out)/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'PRIVACY' })).toBeNull()
+  })
+
+  it('carries today\'s challenge above the levels', () => {
+    render(<IntroScreen />)
+    const levels = screen.getByRole('region', { name: 'Levels' })
+    expect(screen.getByTestId('daily-card').nextElementSibling).toBe(levels)
+  })
+
+  it('calls onPlayNow when Play 1v1 is clicked', () => {
     const onPlayNow = vi.fn()
     render(<IntroScreen onPlayNow={onPlayNow} />)
-    fireEvent.click(screen.getByRole('button', { name: /play vs human/i }))
+    fireEvent.click(screen.getByRole('button', { name: /play 1v1/i }))
     expect(onPlayNow).toHaveBeenCalled()
   })
 
@@ -100,21 +104,30 @@ describe('IntroScreen', () => {
     expect(onOpenLevel).toHaveBeenCalledWith(1)
   })
 
-  it('shows later levels locked, with the solve count each one needs', () => {
+  it('teases only the next level, locked, with the solve count it needs', () => {
     render(<IntroScreen />)
     const locked = screen.getByRole('group', { name: 'Level 2, locked' })
     expect(screen.getByText('ACADEMY')).toBeDefined()
     expect(screen.getByText('NEEDS 18 SOLVED')).toBeDefined()
-    expect(screen.getByText('NEEDS 36 SOLVED')).toBeDefined()
     expect(locked.querySelector('img')?.getAttribute('src')).toMatch(/chest-closed/)
     expect(screen.queryByRole('button', { name: /level 2/i })).toBeNull()
-    expect(screen.getAllByRole('group', { name: /locked/i })).toHaveLength(LEVELS.length - 1)
+    expect(screen.getAllByRole('group', { name: /locked/i })).toHaveLength(1)
+    expect(screen.queryByText('NEEDS 36 SOLVED')).toBeNull()
   })
 
-  it('opens Level 2 once 18 questions are solved, chest and all', () => {
+  it('reveals the whole ladder from ALL LEVELS, and folds it back', () => {
+    render(<IntroScreen />)
+    fireEvent.click(screen.getByRole('button', { name: 'ALL LEVELS' }))
+    expect(screen.getAllByRole('group', { name: /locked/i })).toHaveLength(LEVELS.length - 1)
+    expect(screen.getByText('NEEDS 36 SOLVED')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'SHOW LESS' }))
+    expect(screen.getAllByRole('group', { name: /locked/i })).toHaveLength(1)
+  })
+
+  it('moves the spotlight to Level 2 once Level 1 is complete, chest and all', () => {
     const onOpenLevel = vi.fn()
     levelState = {
-      solved: Object.fromEntries(Array.from({ length: 18 }, (_, i) => [`q${i}`, 0])),
+      solved: Object.fromEntries(LEVELS[0].questionIds.map((id) => [id, 0])),
       tries: {},
       prizes: [],
     }
@@ -124,47 +137,7 @@ describe('IntroScreen', () => {
     fireEvent.click(row)
     expect(onOpenLevel).toHaveBeenCalledWith(2)
     expect(screen.getByRole('group', { name: 'Level 3, locked' })).toBeDefined()
-  })
-
-  it('shows a Sign In button when signed out', () => {
-    render(<IntroScreen />)
-    expect(screen.getByRole('button', { name: /sign in/i })).toBeDefined()
-    expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull()
-  })
-
-  it('calls onSignIn when Sign In is clicked', () => {
-    const onSignIn = vi.fn()
-    render(<IntroScreen onSignIn={onSignIn} />)
-    fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
-    expect(onSignIn).toHaveBeenCalled()
-  })
-
-  it('shows Sign Out instead of Sign In when signed in', () => {
-    authState = {
-      ...signedOut(),
-      status: 'signedIn',
-      userId: 'u1',
-      username: 'Ahsan',
-      email: 'a@b.com',
-      coins: 5,
-    }
-    render(<IntroScreen />)
-    expect(screen.getByRole('button', { name: /sign out/i })).toBeDefined()
-    expect(screen.queryByRole('button', { name: /^sign in$/i })).toBeNull()
-  })
-
-  it('calls authStore.signOut when Sign Out is clicked', () => {
-    authState = {
-      ...signedOut(),
-      status: 'signedIn',
-      userId: 'u1',
-      username: 'Ahsan',
-      email: 'a@b.com',
-      coins: 5,
-    }
-    render(<IntroScreen />)
-    fireEvent.click(screen.getByRole('button', { name: /sign out/i }))
-    expect(signOut).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /^level 1,/i })).toBeNull()
   })
 
   it('calls onShop when the Shop button is clicked', () => {
@@ -176,51 +149,10 @@ describe('IntroScreen', () => {
     expect(onShop).toHaveBeenCalled()
   })
 
-  it('shows the shop banner between Play vs Human and the levels', () => {
+  it('docks Shop and Play together at the bottom of the screen', () => {
     render(<IntroScreen />)
-    const banner = screen.getByRole('button', { name: /shop/i })
-    const levels = screen.getByRole('region', { name: 'Levels' })
-    expect(banner.textContent).toMatch(/balls · skins · sounds/i)
-    expect(banner.previousElementSibling?.textContent).toMatch(/human/i)
-    expect(banner.nextElementSibling).toBe(levels)
-  })
-
-  it('offers the dev test mode only when the app wires it up', () => {
-    const onTestMode = vi.fn()
-    const { unmount } = render(<IntroScreen />)
-    expect(screen.queryByRole('button', { name: /test mode/i })).toBeNull()
-    unmount()
-    render(<IntroScreen onTestMode={onTestMode} />)
-    fireEvent.click(screen.getByRole('button', { name: /test mode/i }))
-    expect(onTestMode).toHaveBeenCalled()
-  })
-})
-
-describe('IntroScreen with a Play Games account', () => {
-  const playGamesState = (): AuthState => ({
-    ...signedOut(),
-    status: 'signedIn',
-    userId: 'u1',
-    username: 'AhsanDeGreat',
-    email: 'pgs-a_123@players.invalid',
-    isPlayGamesAccount: true,
-  })
-
-  it('offers neither Sign Out nor Sign In', () => {
-    authState = playGamesState()
-    render(<IntroScreen />)
-
-    expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull()
-    expect(screen.queryByRole('button', { name: /sign in/i })).toBeNull()
-    // Play vs Human, Level 1 and Shop are the whole menu for these players.
-    expect(screen.getAllByRole('button')).toHaveLength(3)
-  })
-
-  it('still offers Sign Out to an ordinary email account', () => {
-    authState = { ...playGamesState(), email: 'bob@example.com', isPlayGamesAccount: false }
-    render(<IntroScreen />)
-
-    expect(screen.getByRole('button', { name: /sign out/i })).toBeDefined()
+    const dock = screen.getByRole('button', { name: /shop/i }).parentElement
+    expect(dock?.contains(screen.getByRole('button', { name: /play 1v1/i }))).toBe(true)
   })
 })
 
@@ -247,23 +179,5 @@ describe('IntroScreen — on-device progress', () => {
     render(<IntroScreen />)
 
     expect(screen.queryByRole('button', { name: /\+\d+ COINS/i })).toBeNull()
-  })
-})
-
-describe('IntroScreen privacy options', () => {
-  it('offers no privacy button where consent does not apply', () => {
-    privacy = { privacyOptionsRequired: false }
-    render(<IntroScreen />)
-
-    expect(screen.queryByRole('button', { name: 'PRIVACY' })).toBeNull()
-  })
-
-  it('reopens the consent choices from the privacy button where required', () => {
-    privacy = { privacyOptionsRequired: true }
-    render(<IntroScreen />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'PRIVACY' }))
-
-    expect(openPrivacyOptions).toHaveBeenCalledOnce()
   })
 })

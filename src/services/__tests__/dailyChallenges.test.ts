@@ -5,7 +5,7 @@ import {
   dailyKey,
   pickDailyChallenges,
 } from '../dailyChallenges'
-import { DAILY_CHALLENGE_COUNT } from '../../types/daily'
+import { DAILY_CHALLENGE_COUNT, DAILY_REWARD_LADDER, dailyRewardFor } from '../../types/daily'
 
 describe('dailyKey', () => {
   it('formats a date as local YYYY-MM-DD', () => {
@@ -59,15 +59,15 @@ describe('claimableReward', () => {
     expect(claimableReward(3, '2026-07-23', today)).toEqual({
       claimable: true,
       day: 4,
-      reward: 5,
+      reward: 25,
     })
   })
 
-  it('awards 20 on day 7', () => {
+  it('awards 100 on day 7', () => {
     expect(claimableReward(6, '2026-07-23', today)).toEqual({
       claimable: true,
       day: 7,
-      reward: 20,
+      reward: 100,
     })
   })
 
@@ -93,5 +93,18 @@ describe('claimableReward', () => {
       day: 1,
       reward: 5,
     })
+  })
+})
+
+describe('dailyRewardFor', () => {
+  it('grows every day up to the day-7 chest', () => {
+    expect(DAILY_REWARD_LADDER.map((_, i) => dailyRewardFor(i + 1))).toEqual([
+      5, 10, 15, 25, 40, 60, 100,
+    ])
+  })
+
+  it('falls back to the day-1 amount for a day outside the cycle', () => {
+    expect(dailyRewardFor(0)).toBe(5)
+    expect(dailyRewardFor(8)).toBe(5)
   })
 })

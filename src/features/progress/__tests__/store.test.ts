@@ -186,7 +186,7 @@ describe('local progress store', () => {
     store.claimDailyReward()
 
     today = new Date(2026, 7, 22, 12)
-    expect(store.claimDailyReward()).toEqual({ reward: 5, streak: 2 })
+    expect(store.claimDailyReward()).toEqual({ reward: 10, streak: 2 })
   })
 
   it('resets the streak after a missed day', () => {
@@ -203,7 +203,7 @@ describe('local progress store', () => {
     const store = createLocalProgressStore({ storage, api, now: () => new Date(2026, 7, day, 12) })
     for (let i = 0; i < 6; i++, day++) store.claimDailyReward()
 
-    expect(store.claimDailyReward()).toEqual({ reward: 20, streak: 7 })
+    expect(store.claimDailyReward()).toEqual({ reward: 100, streak: 7 })
     day++
     expect(store.claimDailyReward()).toEqual({ reward: 5, streak: 1 })
   })

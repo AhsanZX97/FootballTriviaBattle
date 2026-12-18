@@ -43,3 +43,14 @@ export function nextLevelQuestion(
   const after = level.questionIds.indexOf(questionId) + 1
   return level.questionIds.slice(after).find((id) => !isSolved(solved, id))
 }
+
+/** The level the home screen features: the first open level with questions
+ * left, else the last level. `next` is the one after it, shown as a teaser. */
+export function levelFocus<T extends Pick<LevelDef, 'level' | 'questionIds'>>(
+  levels: readonly T[],
+  solved: SolvedMap,
+): { current: T | undefined; next: T | undefined } {
+  const index = levels.findIndex((l) => isUnlocked(l.level, solved) && !isComplete(l, solved))
+  const at = index === -1 ? levels.length - 1 : index
+  return { current: levels[at], next: levels[at + 1] }
+}

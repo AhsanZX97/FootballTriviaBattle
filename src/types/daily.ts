@@ -18,14 +18,14 @@ export interface DailyChallengeDef {
 /** How many challenges are active on any given day. */
 export const DAILY_CHALLENGE_COUNT = 3
 
+/** Coins for each day of the login-reward streak; day 7 is the chest. Mirrored
+ * server-side by claim_daily_reward in 0025_streak_ladder.sql — keep the two in
+ * step. */
+export const DAILY_REWARD_LADDER: readonly number[] = [5, 10, 15, 25, 40, 60, 100]
 /** Length of the login-reward cycle before it repeats. */
-export const DAILY_REWARD_CYCLE = 7
-/** Coins for a normal day (days 1-6 of the cycle). */
-export const DAILY_REWARD_BASE = 5
-/** Coins for the milestone (day 7) instead of the base amount. */
-export const DAILY_REWARD_MILESTONE = 20
+export const DAILY_REWARD_CYCLE = DAILY_REWARD_LADDER.length
 
-/** The reward for a given day-in-cycle (1..7): milestone on day 7, else base. */
+/** The reward for a given day-in-cycle (1..7). */
 export function dailyRewardFor(day: number): number {
-  return day === DAILY_REWARD_CYCLE ? DAILY_REWARD_MILESTONE : DAILY_REWARD_BASE
+  return DAILY_REWARD_LADDER[day - 1] ?? DAILY_REWARD_LADDER[0]
 }

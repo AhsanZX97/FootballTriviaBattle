@@ -1,12 +1,13 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { authStore } from '../../auth/store'
 import { localProgressStore } from '../../progress/store'
 import { CoinReward } from '../../match/components/CoinReward'
-import { claimableReward, dailyKey } from '../../../services/dailyChallenges'
+import { dailyKey } from '../../../services/dailyChallenges'
+import { useRewardStatus } from '../useRewardStatus'
 import { devMode } from '../../../services/devMode'
 import { DAILY_REWARD_CYCLE, dailyRewardFor } from '../../../types/daily'
 import coinSprite from '../../../assets/sprites/coin.png'
-import trophySprite from '../../../assets/sprites/trophy.png'
+import chestSprite from '../../../assets/levels/chest-closed.png'
 import './DailyRewardCard.css'
 import { useT } from '../../../services/i18n/store'
 
@@ -28,20 +29,13 @@ const DAYS = Array.from({ length: DAILY_REWARD_CYCLE }, (_, i) => i + 1)
  * carries into the profile when they eventually claim. */
 export function DailyRewardCard({ onClaimed }: Props) {
   const t = useT()
-  const auth = useSyncExternalStore(authStore.subscribe, authStore.getState)
-  const local = useSyncExternalStore(localProgressStore.subscribe, localProgressStore.getState)
   const [busy, setBusy] = useState(false)
   const [burst, setBurst] = useState<number | null>(null)
 
-  const signedIn = auth.status === 'signedIn'
-  // While `loading`, neither source is settled — read the account's (zeroed)
-  // state rather than offering a local claim the session is about to replace.
-  const useLocal = auth.status === 'signedOut'
-  const status = useLocal
-    ? claimableReward(local.dailyRewardStreak, local.lastDailyRewardDate)
-    : claimableReward(auth.dailyRewardStreak, auth.lastDailyRewardDate)
+  const { signedIn, useLocal, status } = useRewardStatus()
   // Days strictly before today in the current cycle are already banked.
   const claimedCount = status.claimable ? status.day - 1 : status.day
+  const tomorrow = dailyRewardFor(status.day >= DAILY_REWARD_CYCLE ? 1 : status.day + 1)
 
   async function handleClaim() {
     if (busy || !status.claimable) return
@@ -85,14 +79,10 @@ export function DailyRewardCard({ onClaimed }: Props) {
             day <= claimedCount ? 'claimed' : status.claimable && day === status.day ? 'today' : 'upcoming'
           return (
             <li key={day} className={`daily-reward__day daily-reward__day--${state}`}>
-              <span className="daily-reward__day-label">
-                {isMilestone
-                  ? t('dailyReward.milestone', { day: DAILY_REWARD_CYCLE })
-                  : t('dailyReward.dayShort', { day })}
-              </span>
+              <span className="daily-reward__day-label">{t('dailyReward.dayShort', { day })}</span>
               <img
                 className="daily-reward__day-icon"
-                src={isMilestone ? trophySprite : coinSprite}
+                src={isMilestone ? chestSprite : coinSprite}
                 alt=""
                 aria-hidden
               />
@@ -125,6 +115,10 @@ export function DailyRewardCard({ onClaimed }: Props) {
         </button>
       ) : (
         <p className="daily-reward__note">{t('dailyReward.claimed')}</p>
+      )}
+
+      {(signedIn || useLocal) && (
+        <p className="daily-reward__note">{`COME BACK TOMORROW FOR +${tomorrow}`}</p>
       )}
     </section>
   )

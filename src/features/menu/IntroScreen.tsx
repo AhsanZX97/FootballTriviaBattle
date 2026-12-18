@@ -1,17 +1,17 @@
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useBottomBanner } from '../../services/ads'
-import { consent } from '../../services/consent'
 import bg from '../../assets/bg.jpg'
 import logo from '../../assets/logo.png'
 import ball from '../../assets/ball.png'
 import coinSprite from '../../assets/sprites/coin.png'
 import playVsHuman from '../../assets/levels/play-vs-human.png'
-import { LEVELS } from '../../game/levels/manifest'
-import { isUnlocked, levelProgress } from '../../game/levels/progress'
+import { LEVELS, type LevelDef } from '../../game/levels/manifest'
+import { isUnlocked, levelFocus, levelProgress } from '../../game/levels/progress'
 import { unlockAt } from '../../game/levels/rewards'
 import { authStore } from '../auth/store'
 import { levelStore } from '../levels/store'
 import { PrizeBadge } from '../levels/PrizeBadge'
+import { DailyChallengeCard } from '../challenges/components/DailyChallengeCard'
 import { prizeArt } from '../levels/prizeArt'
 import './IntroScreen.css'
 import '../levels/LevelScreen.css'
@@ -23,22 +23,23 @@ type Props = {
   onPlayNow?: () => void
   /** Opens a level's card grid. */
   onOpenLevel?: (level: number) => void
-  /** Called when a signed-out player taps Sign In, taking them to the auth screen. */
-  onSignIn?: () => void
   /** Opens the shop popup (skins, balls, goal sounds). */
   onShop?: () => void
-  /** Dev-only animation sandbox; the button is compiled out of release builds. */
-  onTestMode?: () => void
 }
 
-export function IntroScreen({ onPlayNow, onOpenLevel, onSignIn, onShop, onTestMode }: Props) {
+export function IntroScreen({ onPlayNow, onOpenLevel, onShop }: Props) {
   const t = useT()
   useBottomBanner(true) // ad banner sits under the menu for as long as it's open
   const auth = useSyncExternalStore(authStore.subscribe, authStore.getState)
   const levels = useSyncExternalStore(levelStore.subscribe, levelStore.getState)
   const signedIn = auth.status === 'signedIn'
   const dev = useDevMode()
-  const { privacyOptionsRequired } = useSyncExternalStore(consent.subscribe, consent.getState)
+  const [showAll, setShowAll] = useState(false)
+
+  // Home features the level you are on plus a teaser for the next one; the
+  // whole ladder is one tap away.
+  const { current, next } = levelFocus(LEVELS, levels.solved)
+  const featured = showAll ? LEVELS : [current, next].filter((l): l is LevelDef => l !== undefined)
 
   return (
     <main className="intro home">
@@ -47,43 +48,6 @@ export function IntroScreen({ onPlayNow, onOpenLevel, onSignIn, onShop, onTestMo
       <div className="intro__vignette" aria-hidden />
       <div className="intro__scanlines" aria-hidden />
       <div className="home__fixed">
-      <div className="home__header">
-        {__TEST_MODE__ && onTestMode && (
-          <button type="button" className="intro__play intro__play--secondary home__chip" onClick={onTestMode}>
-            <span className="intro__play-label">TEST MODE</span>
-          </button>
-        )}
-
-        {/* A Play Games account is deliberately given no way out: it has no
-            password and an unroutable email, so signing out would strand the
-            player on a sign-in screen that cannot let them back in. Play Games
-            signs them in again on the next cold start regardless. */}
-        {signedIn && auth.isPlayGamesAccount ? null : signedIn ? (
-          <button
-            type="button"
-            className="intro__play intro__play--secondary home__chip"
-            onClick={() => void authStore.signOut()}
-          >
-            <span className="intro__play-label">{t('intro.signOut')}</span>
-          </button>
-        ) : (
-          <button type="button" className="intro__play intro__play--secondary home__chip" onClick={onSignIn}>
-            <span className="intro__play-label">{t('intro.signIn')}</span>
-          </button>
-        )}
-
-        {/* Where consent applies, the player must be able to change their answer. */}
-        {privacyOptionsRequired && (
-          <button
-            type="button"
-            className="intro__play intro__play--secondary home__chip"
-            onClick={() => void consent.openPrivacyOptions()}
-          >
-            <span className="intro__play-label">PRIVACY</span>
-          </button>
-        )}
-      </div>
-
         <img className="intro__logo home__logo" src={logo} alt={t('intro.logoAlt')} />
 
         {/* The payoff, shown once after the claim lands. Tapping dismisses it. */}
@@ -100,33 +64,10 @@ export function IntroScreen({ onPlayNow, onOpenLevel, onSignIn, onShop, onTestMo
       </div>
 
       <div className="home__modes">
-        <button type="button" className="pixel-card" onClick={onPlayNow}>
-          <img className="pixel-card__art" src={playVsHuman} alt="" aria-hidden />
-          <span className="pixel-card__text">
-            <span className="pixel-card__title">{t('home.playVsHuman')}</span>
-            <span className="pixel-card__sub">{t('home.playVsHumanSub')}</span>
-          </span>
-          <span className="pixel-card__arrow" aria-hidden>
-            ▸
-          </span>
-        </button>
-
-        <button type="button" className="home-shop" onClick={onShop}>
-          <span className="home-shop__awning" aria-hidden />
-          <span className="home-shop__body">
-            <span className="home-shop__window" aria-hidden>
-              <img className="home-shop__ball" src={ball} alt="" />
-            </span>
-            <span className="home-shop__text">
-              <span className="home-shop__title">{t('intro.shop')}</span>
-              <span className="home-shop__sub">BALLS · SKINS · SOUNDS</span>
-            </span>
-            <span className="home-shop__open">OPEN</span>
-          </span>
-        </button>
+        <DailyChallengeCard />
 
         <section className="home__levels" aria-label="Levels">
-          {LEVELS.map((def) => {
+          {featured.map((def) => {
             const { solved, total } = levelProgress(def, levels.solved)
             const claimed = levels.prizes.includes(def.level)
             const open = dev || isUnlocked(def.level, levels.solved)
@@ -176,7 +117,32 @@ export function IntroScreen({ onPlayNow, onOpenLevel, onSignIn, onShop, onTestMo
               </button>
             )
           })}
+          {LEVELS.length > 2 && (
+            <button
+              type="button"
+              className="home__all-levels"
+              aria-expanded={showAll}
+              onClick={() => setShowAll((v) => !v)}
+            >
+              {showAll ? 'SHOW LESS' : 'ALL LEVELS'}
+            </button>
+          )}
         </section>
+      </div>
+
+      {/* Pinned to the thumb zone, above the ad banner. */}
+      <div className="home__dock">
+        <button type="button" className="home-dock__shop" onClick={onShop}>
+          <img className="home-dock__shop-ball" src={ball} alt="" aria-hidden />
+          <span>{t('intro.shop')}</span>
+        </button>
+        <button type="button" className="home-dock__play" onClick={onPlayNow}>
+          <img className="home-dock__play-art" src={playVsHuman} alt="" aria-hidden />
+          <span className="home-dock__play-text">
+            <span className="home-dock__play-title">PLAY 1V1</span>
+            <span className="home-dock__play-sub">PENALTY SHOOTOUT</span>
+          </span>
+        </button>
       </div>
     </main>
   )

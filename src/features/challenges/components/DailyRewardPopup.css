@@ -63,3 +63,65 @@
   overflow-y: auto;
   padding: 6px 16px 18px;
 }
+
+/* The daily reward proper: a bottom sheet, thumb-height Claim. The base classes
+   above are shared with the level-complete popup, which stays centred. */
+.daily-popup--sheet {
+  align-items: flex-end;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.daily-popup--sheet .daily-popup__panel {
+  width: 100%;
+  max-width: 480px;
+  max-height: 88dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: 0;
+  box-shadow:
+    0 -4px 0 #ffcf1a,
+    0 -8px 0 #0a0a0a;
+  animation: daily-sheet-up 220ms ease-out;
+}
+
+.daily-popup--sheet .daily-popup__head {
+  gap: 10px;
+}
+
+.daily-popup--sheet .daily-popup__title {
+  flex: 1;
+}
+
+.daily-popup__flame {
+  width: 24px;
+  height: 29px;
+}
+
+/* The sheet's own heading already says what this is. */
+.daily-popup--sheet .daily-reward {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.daily-popup--sheet .daily-reward__title {
+  display: none;
+}
+
+.daily-popup--sheet .daily-reward__claim {
+  align-self: stretch;
+  min-height: 56px;
+  font-size: 15px;
+}
+
+@keyframes daily-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-popup--sheet .daily-popup__panel {
+    animation: none;
+  }
+}
