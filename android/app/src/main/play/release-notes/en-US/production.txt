@@ -1,1 +1,4 @@
-- The Shop has a fresh new look on the home screen: find balls, skins and sounds more easily
+- New home screen: today's challenge and your next level are up front
+- Daily rewards grow with your streak, up to 100 coins on day 7
+- One big button to jump into a 1v1 penalty shootout
+- Sound, sign-in and privacy settings are now behind the gear icon
