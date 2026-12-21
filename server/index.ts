@@ -17,7 +17,13 @@ import { createJwtVerifier } from './auth'
 import type { VerifiedToken } from './auth'
 import { settleMatch } from './awards'
 import type { SettleReason } from './awards'
-import { botKickDelayMs, botRematchDelayMs, botScores, createBotProfile } from './bot'
+import {
+  BOT_QUEUE_TIMEOUT_MS,
+  botKickDelayMs,
+  botRematchDelayMs,
+  botScores,
+  createBotProfile,
+} from './bot'
 import type { BotProfile } from './bot'
 
 const PORT = Number(process.env.PORT ?? 8787)
@@ -60,13 +66,8 @@ const CHALLENGE_TIMEOUT_MS = 30_000
 // can be minutes. This bounds it to at most two intervals.
 const HEARTBEAT_INTERVAL_MS = 30_000
 
-// Bot fill: how long a player waits alone in the quick-match queue before the
-// server pairs them with a bot rather than leave them staring at "searching"
-// with nobody else online. Long enough that two real players who queue within
-// a few seconds of each other still find each other first.
-const BOT_QUEUE_TIMEOUT_MS = 8_000
-// Kill switch for the above — set BOT_FILL_ENABLED=false to make quick match
-// pair real players only.
+// Kill switch for bot fill (the wait is BOT_QUEUE_TIMEOUT_MS): set
+// BOT_FILL_ENABLED=false to make quick match pair real players only.
 const BOT_FILL_ENABLED = (process.env.BOT_FILL_ENABLED ?? 'true') !== 'false'
 
 interface Connection {

@@ -16,6 +16,14 @@ export interface BotProfile {
   gkSkin: string | null
 }
 
+/**
+ * How long a player waits alone in the quick-match queue before the server
+ * gives them a bot. Players were cancelling after ~3.5s, so keep it short;
+ * connecting adds another 1-3s on top. Still long enough for two real players
+ * who queue together to find each other first.
+ */
+export const BOT_QUEUE_TIMEOUT_MS = 3_000
+
 /** Skill band. Centred just above a coin flip so bots are beatable but not free. */
 export const BOT_SKILL = { min: 0.45, max: 0.75 }
 

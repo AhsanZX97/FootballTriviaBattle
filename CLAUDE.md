@@ -165,14 +165,14 @@ a silent account permanently claims a name. Generated names are
   5174 because a stale Vite is still on 5173, the socket handshake fails with
   "HTTP Authentication failed" — kill the stray process, don't change the port.
 - **There are two bots, at two layers.** Server fill: a lonely queue is paired
-  with a bot after 8s (`BOT_QUEUE_TIMEOUT_MS`, `src/services/multiplayer/bot.ts`).
+  with a bot after 3s (`BOT_QUEUE_TIMEOUT_MS`, `src/services/multiplayer/bot.ts`).
   Client fallback: if the server never answers at all — down, offline, or a
-  handshake that hangs — the lobby gives up at 12s and plays a bot *on the
+  handshake that hangs — the lobby gives up at 7s and plays a bot *on the
   device* (`src/services/multiplayer/localSocket.ts`), which fakes the whole
   `ServerMessage` side of a match so `matchStore`/`MatchScreen` never know.
   So a tab sitting on "searching" *always* gets matched, with or without a
   server. `BOT_FILL_ENABLED=false` only disables the first one — to test real
-  pairing, keep the server up and pair two tabs inside 12s.
+  pairing, keep the server up and pair two tabs inside 7s.
 - The local fallback never emits `coinsAwarded`, so an offline win pays nothing
   and writes no match history. Daily-challenge counters do advance (they are
   client-side and already client-trusted).

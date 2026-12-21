@@ -261,7 +261,7 @@ describe('server unreachable', () => {
     expect(store.getState().phase).toBe('searching')
     expect(local.create).not.toHaveBeenCalled()
 
-    clock.advance(8_000)
+    clock.advance(3_000)
     await Promise.resolve()
     await Promise.resolve()
 
@@ -285,10 +285,10 @@ describe('server unreachable', () => {
     await store.quickMatch()
 
     // no close, no 'matched' — the server is simply silent
-    clock.advance(11_000)
+    clock.advance(6_000)
     expect(local.create).not.toHaveBeenCalled() // still inside the server's own bot-fill window
 
-    clock.advance(2_000)
+    clock.advance(1_000)
     await Promise.resolve()
     await Promise.resolve()
 
@@ -351,7 +351,7 @@ describe('server unreachable', () => {
     await store.quickMatch()
 
     expect(store.getState().phase).toBe('searching')
-    clock.advance(8_000)
+    clock.advance(3_000)
     await Promise.resolve()
     await Promise.resolve()
 
@@ -371,7 +371,7 @@ describe('server unreachable', () => {
     store.setName('Alice')
     await store.quickMatch()
 
-    clock.advance(13_000) // fallback fires; createLocal is mid-flight
+    clock.advance(8_000) // fallback fires; createLocal is mid-flight
     store.cancel()
     await Promise.resolve()
     await Promise.resolve()

@@ -2,6 +2,7 @@ import type { LobbyPhase } from '../../types/multiplayer'
 import type { Question } from '../../types/trivia'
 import type { MultiplayerSocket } from '../../services/multiplayer/socket'
 import { connectWithAuth } from '../../services/multiplayer/socket'
+import { BOT_QUEUE_TIMEOUT_MS } from '../../services/multiplayer/bot'
 import { createLocalMatch, type LocalMatch } from '../../services/multiplayer/localSocket'
 import { questionsFromMatchPayload } from '../../services/trivia/bank/localised'
 import { i18nStore } from '../../services/i18n/store'
@@ -10,30 +11,22 @@ import { randomName } from './randomName'
 import { analytics } from '../../services/analytics'
 
 /**
- * server/bot.ts fills a lonely queue after this long. Bots draw their names
- * from the same randomName() generator anonymous players use, so nothing in
- * the 'matched' payload distinguishes one — the queue wait is the only signal
- * available client-side. Treat `likelyBot` as a strong proxy, not proof: a
- * real opponent arriving just after the fill window reads the same way.
- * Keep in sync with BOT_QUEUE_TIMEOUT_MS in server/index.ts.
- */
-const BOT_FILL_MS = 8_000
-
-/**
  * How long we wait on the server before giving up and playing a local bot
- * instead (see localSocket.ts). Comfortably past BOT_FILL_MS so a server that
- * is merely quiet still wins the race and supplies its own opponent — this is
- * for a server that is not there at all, or one whose handshake hangs rather
- * than fails.
+ * instead (see localSocket.ts). Past BOT_QUEUE_TIMEOUT_MS plus the 1-3s it
+ * takes to connect, so a server that is merely quiet still wins the race and
+ * supplies its own opponent (only server matches pay coins) — this is for a
+ * server that is not there at all, or one whose handshake hangs rather than
+ * fails.
  */
-const SERVER_TIMEOUT_MS = 12_000
+const SERVER_TIMEOUT_MS = 7_000
 
 /**
  * The floor on how long "SEARCHING…" is shown before a local match appears.
  * A refused connection fails in milliseconds, and a match materialising that
- * fast reads as fake; the server's own filler takes BOT_FILL_MS, so match it.
+ * fast reads as fake; the server's own filler takes BOT_QUEUE_TIMEOUT_MS, so
+ * match it.
  */
-const MIN_SEARCH_MS = BOT_FILL_MS
+const MIN_SEARCH_MS = BOT_QUEUE_TIMEOUT_MS
 
 /** Handed to onMatchReady once the lobby's countdown finishes; carries the
  * live socket over so the match doesn't need to reconnect (and lose its room). */
@@ -206,9 +199,11 @@ export function createLobbyStore(connectFn: ConnectFn = connectWithAuth, deps: L
           clearFallback()
           detachClose()
           const waitedMs = Date.now() - queueStartedAt
+          // Bots use the same randomName() names as anonymous players, so the
+          // wait is the only signal we have: a strong proxy, not proof.
           analytics.track('quickmatch_matched', {
             waitedMs,
-            likelyBot: waitedMs >= BOT_FILL_MS,
+            likelyBot: waitedMs >= BOT_QUEUE_TIMEOUT_MS,
             offline: false,
           })
           set({
