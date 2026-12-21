@@ -29,8 +29,9 @@ export type AnalyticsEvent =
   /** Quick-match queue joined. */
   | { name: 'quickmatch_search_start'; props: Record<string, never> }
   /**
-   * Quick match paired up. `waitedMs` is the bot-fill proxy: server/bot.ts
-   * fills after 8s, so a wait at or above that is almost certainly a bot.
+   * Quick match paired up. `waitedMs` is the bot-fill proxy: the server
+   * fills after BOT_QUEUE_TIMEOUT_MS, so a wait at or above that is almost
+   * certainly a bot.
    * Without this we cannot tell whether 1v1 has ever had two real players.
    */
   | {
@@ -62,6 +63,8 @@ export type AnalyticsEvent =
   | { name: 'shop_opened'; props: { coins: number } }
   /** Rewarded video watched to completion. */
   | { name: 'rewarded_ad_watched'; props: Record<string, never> }
+  /** Remove Ads bought. Restores on a reinstall don't fire this. */
+  | { name: 'remove_ads_purchased'; props: Record<string, never> }
   /**
    * On-device progress banked into an account at sign-in. `granted` is what
    * actually landed after the server's lifetime cap, so a population of these

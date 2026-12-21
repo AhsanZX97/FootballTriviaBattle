@@ -170,6 +170,8 @@ export function createShopStore(
       set({ owned: [...state.owned, itemId], purchasing: null })
       return status
     }
+    // The refusal carries the real balance: correct a stale counter with it.
+    if (status === 'insufficient_coins') auth.applyCoinsUpdate(coins)
     set({
       purchasing: null,
       error: status === 'insufficient_coins' ? INSUFFICIENT_COINS_ERROR() : PURCHASE_FAILED_ERROR(),

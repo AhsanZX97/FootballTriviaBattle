@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import type { AuthState } from '../../../../types/auth'
 import { defaultCustomization } from '../../../../types/customization'
 import type { CustomizationApi, PurchaseResponse } from '../../../../services/customization'
@@ -57,7 +57,7 @@ function makeStore(api: Partial<CustomizationApi> = {}) {
 /** Render on the SOUNDS tab with the owned-items load settled. */
 async function renderSounds(api: Partial<CustomizationApi> = {}) {
   const { store, api: full } = makeStore(api)
-  render(<ShopPopup onClose={() => {}} store={store} />)
+  render(<ShopPopup onClose={() => {}} onGetCoins={() => {}} store={store} />)
   fireEvent.click(screen.getByRole('tab', { name: 'SOUNDS' }))
   await waitFor(() => expect(full.listOwnedItems).toHaveBeenCalled())
   return { store, api: full }
@@ -83,14 +83,14 @@ beforeEach(() => {
 
 describe('ShopPopup tabs', () => {
   it('renders a tab for each customization slot', () => {
-    render(<ShopPopup onClose={() => {}} store={makeStore().store} />)
+    render(<ShopPopup onClose={() => {}} onGetCoins={() => {}} store={makeStore().store} />)
     expect(screen.getByRole('tab', { name: 'SKIN' })).toBeDefined()
     expect(screen.getByRole('tab', { name: 'BALL' })).toBeDefined()
     expect(screen.getByRole('tab', { name: 'SOUNDS' })).toBeDefined()
   })
 
   it('lists the keeper skins with their price and a thumbnail', () => {
-    render(<ShopPopup onClose={() => {}} store={makeStore().store} />)
+    render(<ShopPopup onClose={() => {}} onGetCoins={() => {}} store={makeStore().store} />)
 
     for (const name of ['Green Wall Keeper', 'Gold Standard Keeper', 'Coral Guard Keeper', 'Orange Blaze Keeper']) {
       expect(screen.getByRole('button', { name })).toBeDefined()
@@ -109,7 +109,7 @@ describe('ShopPopup tabs', () => {
   })
 
   it('lists the ball skins with their price and a thumbnail', () => {
-    render(<ShopPopup onClose={() => {}} store={makeStore().store} />)
+    render(<ShopPopup onClose={() => {}} onGetCoins={() => {}} store={makeStore().store} />)
     fireEvent.click(screen.getByRole('tab', { name: 'BALL' }))
 
     for (const name of ['Gold Trim Ball', 'Carnival Swirl Ball', 'Crimson Block Ball', 'Neon Streak Ball', 'Prism Panel Ball']) {
@@ -122,14 +122,14 @@ describe('ShopPopup tabs', () => {
 
   it('calls onClose from the close button', () => {
     const onClose = vi.fn()
-    render(<ShopPopup onClose={onClose} store={makeStore().store} />)
+    render(<ShopPopup onClose={onClose} onGetCoins={() => {}} store={makeStore().store} />)
     fireEvent.click(screen.getByRole('button', { name: /close/i }))
     expect(onClose).toHaveBeenCalled()
   })
 
   it('calls onClose on Escape', () => {
     const onClose = vi.fn()
-    render(<ShopPopup onClose={onClose} store={makeStore().store} />)
+    render(<ShopPopup onClose={onClose} onGetCoins={() => {}} store={makeStore().store} />)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).toHaveBeenCalled()
   })
@@ -194,6 +194,52 @@ describe('ShopPopup buy flow', () => {
     expect(await screen.findByText(/not enough coins/i)).toBeDefined()
     // still on the buy step — nothing was granted
     expect(screen.getByRole('button', { name: 'BUY' })).toBeDefined()
+  })
+})
+
+describe('ShopPopup when coins run short', () => {
+  it('says how many more are needed and offers ways to get them instead of BUY', async () => {
+    authState = { ...authState, coins: 5 }
+    await renderSounds()
+    fireEvent.click(screen.getByRole('button', { name: 'Celebration Yell' }))
+
+    expect(screen.getByText('YOU NEED 95 MORE')).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'BUY' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'WATCH AD +25' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'GET COINS' })).toBeDefined()
+  })
+
+  it('offers BUY when the balance is exactly the price', async () => {
+    authState = { ...authState, coins: 100 }
+    await renderSounds()
+    fireEvent.click(screen.getByRole('button', { name: 'Celebration Yell' }))
+
+    expect(screen.getByRole('button', { name: 'BUY' })).toBeDefined()
+  })
+
+  it('switches to BUY as soon as enough coins arrive', async () => {
+    authState = { ...authState, coins: 80 }
+    await renderSounds()
+    fireEvent.click(screen.getByRole('button', { name: 'Celebration Yell' }))
+    expect(screen.getByText('YOU NEED 20 MORE')).toBeDefined()
+
+    act(() => {
+      authState = { ...authState, coins: 105 }
+      authListeners.forEach((l) => l())
+    })
+
+    expect(screen.getByRole('button', { name: 'BUY' })).toBeDefined()
+  })
+
+  it('hands over to the get-coins popup', async () => {
+    authState = { ...authState, coins: 5 }
+    const onGetCoins = vi.fn()
+    render(<ShopPopup onClose={() => {}} onGetCoins={onGetCoins} store={makeStore().store} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Green Wall Keeper' }))
+    fireEvent.click(screen.getByRole('button', { name: 'GET COINS' }))
+
+    expect(onGetCoins).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog', { name: /confirm purchase/i })).toBeNull()
   })
 })
 

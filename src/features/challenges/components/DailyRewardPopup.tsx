@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { useSuppressBanner } from '../../../services/ads'
+import { AdBonusButton } from '../../coins/components/AdBonusButton'
 import { DailyRewardCard } from './DailyRewardCard'
 import './DailyRewardPopup.css'
 import { useT } from '../../../services/i18n/store'
@@ -12,12 +13,12 @@ type Props = {
 
 /** Bottom sheet auto-shown once per day on the intro when a login reward is
  * waiting, a player's very first launch included. After a successful claim it
- * lingers briefly so the coin burst plays, then closes. */
+ * stays up with an ad bonus on offer, until the player moves on. */
 export function DailyRewardPopup({ onClose }: Props) {
   const t = useT()
   useSuppressBanner()
   const { status } = useRewardStatus()
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const [claimed, setClaimed] = useState(false)
 
   // Escape / backdrop dismiss, matching the app's other overlays.
   useEffect(() => {
@@ -27,8 +28,6 @@ export function DailyRewardPopup({ onClose }: Props) {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
-
-  useEffect(() => () => clearTimeout(closeTimer.current), [])
 
   return (
     <div
@@ -54,11 +53,15 @@ export function DailyRewardPopup({ onClose }: Props) {
           </button>
         </div>
         <div className="daily-popup__body">
-          <DailyRewardCard
-            onClaimed={() => {
-              closeTimer.current = setTimeout(onClose, 1600)
-            }}
-          />
+          <DailyRewardCard onClaimed={() => setClaimed(true)} />
+          {claimed && (
+            <div className="daily-popup__after">
+              <AdBonusButton />
+              <button type="button" className="daily-reward__claim" onClick={onClose}>
+                CONTINUE
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

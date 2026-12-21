@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useEquipped } from '../useEquipped'
 import { shopStore, type ShopStore } from '../store'
+import { useCoinBalance } from '../../coins/useCoinBalance'
 import { authStore } from '../../auth/store'
 import type { CustomizationSlot, ShopItem } from '../../../types/customization'
 import { previewGoalSound, stopPreview } from '../../../services/sound'
@@ -13,6 +14,8 @@ import { useT } from '../../../services/i18n/store'
 
 type Props = {
   onClose: () => void
+  /** Opens the get-coins popup over the shop, for a player who is short. */
+  onGetCoins: () => void
   /** Defaults to the real singleton; tests inject a fake. */
   store?: ShopStore
 }
@@ -23,12 +26,13 @@ const TAB_SLOTS: CustomizationSlot[] = ['gkSkin', 'ballSkin', 'goalSound', 'stri
 
 /** Modal shell for the shop. Shares the FriendsPopup layout/skin so the two
  * read as one system. Tapping an item opens a buy (or equip) confirmation. */
-export function ShopPopup({ onClose, store = shopStore }: Props) {
+export function ShopPopup({ onClose, onGetCoins, store = shopStore }: Props) {
   const t = useT()
   const [slot, setSlot] = useState<CustomizationSlot>('gkSkin')
   const [selected, setSelected] = useState<ShopItem | null>(null)
   const shop = useSyncExternalStore(store.subscribe, store.getState)
   const equipped = useEquipped()
+  const balance = useCoinBalance()
 
   // Load what the player already owns whenever the shop opens.
   useEffect(() => {
@@ -150,6 +154,11 @@ export function ShopPopup({ onClose, store = shopStore }: Props) {
           busy={shop.purchasing === selected.id || shop.equipping}
           error={shop.error}
           equipped={equippedId === selected.id}
+          shortBy={balance === null ? 0 : Math.max(0, selected.price - balance)}
+          onGetCoins={() => {
+            closeConfirm()
+            onGetCoins()
+          }}
           onBuy={() => void onBuy()}
           onEquip={() => void onEquip()}
           onCancel={closeConfirm}

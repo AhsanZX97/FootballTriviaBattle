@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { getMasterVolume, setMasterVolume } from '../../../services/sound'
 import { consent } from '../../../services/consent'
 import { authStore } from '../../auth/store'
+import { RemoveAdsOffer } from '../../removeAds/components/RemoveAdsOffer'
 import './SettingsPopup.css'
 import { useT } from '../../../services/i18n/store'
 
@@ -85,6 +86,8 @@ export function SettingsPopup({ onClose, onSignIn, onTestMode }: Props) {
             {t('intro.signIn')}
           </button>
         )}
+
+        <RemoveAdsOffer />
 
         {/* Where consent applies, the player must be able to change their answer. */}
         {privacyOptionsRequired && (

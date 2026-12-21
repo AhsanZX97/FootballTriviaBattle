@@ -208,8 +208,23 @@ describe('GetCoinsPopup', () => {
     expect(screen.getByText('Up to 5 per day')).toBeDefined()
   })
 
-  it('does not offer an ad to a signed-out player', () => {
+  it('pays a signed-out player on-device for watching an ad', async () => {
+    localStorage.clear()
     authState = { ...authState, status: 'signedOut' }
+    const { store, showAd, api } = makeStore()
+    render(<GetCoinsPopup onClose={() => {}} store={store} />)
+    await screen.findByText('5 of 5 left today')
+
+    expect((watchButton() as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(watchButton())
+
+    await screen.findByText('4 of 5 left today')
+    expect(showAd).toHaveBeenCalledTimes(1)
+    expect(api.claimRewardedAd).not.toHaveBeenCalled()
+  })
+
+  it('waits for the session to resolve before offering an ad', () => {
+    authState = { ...authState, status: 'loading' }
     const { store } = makeStore()
     render(<GetCoinsPopup onClose={() => {}} store={store} />)
 

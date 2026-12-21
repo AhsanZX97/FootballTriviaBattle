@@ -153,6 +153,8 @@ describe('shop store purchase', () => {
     expect(result).toBe('insufficient_coins')
     expect(store.isOwned('celebration_yell')).toBe(false)
     expect(store.getState().error).toBe('Not enough coins.')
+    // The refusal carries the real balance, so a stale counter corrects itself.
+    expect(deps.coinUpdates).toEqual([20])
   })
 
   it('treats an already-owned item as owned rather than an error', async () => {

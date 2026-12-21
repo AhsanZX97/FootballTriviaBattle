@@ -21,7 +21,14 @@ import { devMode } from '../../services/devMode'
  * Distinct from `RewardedAdOutcome`: that describes the ad, this describes
  * whether the player got paid and why not.
  */
-export type WatchAdResult = 'ok' | 'no_reward' | 'unavailable' | 'rate_limited' | 'signed_out' | 'busy'
+export type WatchAdResult =
+  | 'ok'
+  | 'no_reward'
+  | 'unavailable'
+  | 'rate_limited'
+  | 'cooldown'
+  | 'signed_out'
+  | 'busy'
 
 /**
  * What one rewarded ad pays, for display only.
@@ -36,6 +43,10 @@ export const REWARDED_AD_COINS = 25
 /** Rewarded ads a player may watch per day. Display only — the daily cap in
  * `claim_rewarded_ad` is what actually enforces it. */
 export const REWARDED_ADS_PER_DAY = 5
+
+/** Minimum gap between paid ads on an account. `claim_rewarded_ad` enforces it;
+ * mirrored here so a player never sits through an ad it would refuse to pay. */
+const AD_COOLDOWN_MS = 60_000
 
 export interface CoinsState {
   /** True from the moment the ad is requested until the claim settles, so the
@@ -86,6 +97,7 @@ type Listener = () => void
 
 const UNAVAILABLE_ERROR = () => t('coins.error.unavailable')
 const RATE_LIMITED_ERROR = () => t('coins.error.rateLimited')
+const COOLDOWN_ERROR = (ms: number) => `Next ad ready in ${Math.ceil(ms / 1000)}s.`
 const SIGNED_OUT_BUY_ERROR = () => t('coins.error.signedOutBuy')
 const PURCHASE_FAILED_ERROR = () => t('coins.error.purchaseFailed')
 const STORE_UNAVAILABLE_ERROR = () => t('coins.error.storeUnavailable')
@@ -116,6 +128,7 @@ export function createCoinsStore(
     showAd?: () => Promise<RewardedAdOutcome>
     billing?: CoinsBillingSeam
     progress?: CoinsProgressSeam
+    now?: () => number
   } = {},
 ) {
   const api = deps.api ?? coinsApi
@@ -123,6 +136,8 @@ export function createCoinsStore(
   const showAd = deps.showAd ?? showRewardedAd
   const billing = deps.billing ?? defaultBilling
   const progress = deps.progress ?? localProgressStore
+  const now = deps.now ?? Date.now
+  let lastAccountAdAt = -Infinity
 
   let state: CoinsState = emptyState()
   const listeners = new Set<Listener>()
@@ -191,6 +206,11 @@ export function createCoinsStore(
       set({ error: RATE_LIMITED_ERROR() })
       return 'rate_limited'
     }
+    const cooldown = lastAccountAdAt + AD_COOLDOWN_MS - now()
+    if (signedIn() && cooldown > 0) {
+      set({ error: COOLDOWN_ERROR(cooldown) })
+      return 'cooldown'
+    }
 
     set({ watching: true, error: null })
     const outcome = await showAd()
@@ -222,6 +242,7 @@ export function createCoinsStore(
       return 'rate_limited'
     }
 
+    lastAccountAdAt = now()
     auth.applyCoinsUpdate(balance)
     set({
       watching: false,
@@ -257,6 +278,11 @@ export function createCoinsStore(
       // Backing out of the payment sheet is a decision, not a failure.
       set({ purchasing: null })
       return 'cancelled'
+    }
+    if (attempt.status === 'pending') {
+      // Nothing to redeem yet; the recovery sweep credits it once it clears.
+      set({ purchasing: null })
+      return 'pending'
     }
     if (attempt.status === 'unavailable') {
       set({ purchasing: null, error: STORE_UNAVAILABLE_ERROR() })
@@ -314,6 +340,7 @@ export function createCoinsStore(
     getState,
     subscribe,
     refresh,
+    refreshAdAllowance,
     watchAdForCoins,
     buyPack,
     recoverPurchases,

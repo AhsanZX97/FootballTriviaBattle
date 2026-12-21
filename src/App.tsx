@@ -18,6 +18,7 @@ import { FriendsPopup } from './features/friends/components/FriendsPopup'
 import { ShopPopup } from './features/shop/components/ShopPopup'
 import { GetCoinsPopup } from './features/coins/components/GetCoinsPopup'
 import { coinsStore } from './features/coins/store'
+import { removeAdsStore } from './features/removeAds/store'
 import { DailyRewardPopup } from './features/challenges/components/DailyRewardPopup'
 import { localProgressStore } from './features/progress/store'
 import { claimableReward } from './services/dailyChallenges'
@@ -165,6 +166,11 @@ function App() {
   useEffect(() => {
     if (auth.status === 'signedIn') void coinsStore.recoverPurchases()
   }, [auth.status])
+
+  // Restores Remove Ads on a fresh install, and notices a refund.
+  useEffect(() => {
+    void removeAdsStore.refresh()
+  }, [])
   useEffect(() => {
     if (!isNative) return
     let handle: { remove: () => void } | undefined
@@ -285,7 +291,9 @@ function App() {
           }}
         />
       )}
-      {shopOpen && screen === 'intro' && <ShopPopup onClose={() => setShopOpen(false)} />}
+      {shopOpen && screen === 'intro' && (
+        <ShopPopup onClose={() => setShopOpen(false)} onGetCoins={() => setGetCoinsOpen(true)} />
+      )}
       {settingsOpen && screen !== 'match' && (
         <SettingsPopup
           onClose={() => setSettingsOpen(false)}

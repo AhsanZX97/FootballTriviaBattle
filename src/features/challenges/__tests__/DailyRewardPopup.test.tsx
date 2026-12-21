@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { dailyKey } from '../../../services/dailyChallenges'
 
 let auth = { status: 'signedOut', dailyRewardStreak: 0, lastDailyRewardDate: null as string | null }
@@ -8,7 +8,12 @@ vi.mock('../../auth/store', () => ({
   authStore: { getState: () => auth, subscribe: () => () => {} },
 }))
 vi.mock('../../progress/store', () => ({
-  localProgressStore: { getState: () => local, subscribe: () => () => {} },
+  localProgressStore: {
+    getState: () => local,
+    subscribe: () => () => {},
+    claimDailyReward: () => ({ reward: 5 }),
+    adsRemaining: () => 5,
+  },
 }))
 
 import { DailyRewardPopup } from '../components/DailyRewardPopup'
@@ -38,5 +43,19 @@ describe('DailyRewardPopup', () => {
     expect(screen.getByRole('heading', { name: '3-DAY STREAK' })).toBeDefined()
     expect(screen.getByRole('button', { name: 'CLAIM +15' })).toBeDefined()
     expect(screen.getByText('COME BACK TOMORROW FOR +25')).toBeDefined()
+  })
+
+  it('offers the ad bonus once the reward is claimed, and stays open for it', async () => {
+    const onClose = vi.fn()
+    render(<DailyRewardPopup onClose={onClose} />)
+    expect(screen.queryByRole('button', { name: 'WATCH AD +25' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'CLAIM +5' }))
+
+    expect(await screen.findByRole('button', { name: 'WATCH AD +25' })).toBeDefined()
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'CONTINUE' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

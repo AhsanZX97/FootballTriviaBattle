@@ -17,13 +17,43 @@ function billing() {
   return billingModule
 }
 
+/** The one-time "Remove Ads" product. Unlike a coin pack it is never consumed:
+ * Play remembering it is what makes it permanent. */
+export const REMOVE_ADS_PRODUCT_ID = 'remove_ads'
+
+// The Android plugin keeps a single billing connection and every call starts
+// by tearing down the last one, so two overlapping calls cancel each other.
+// Its own connection retries take up to 11s; past this, no answer is coming.
+const QUERY_TIMEOUT_MS = 20_000
+
+let queue: Promise<unknown> = Promise.resolve()
+function serial<T>(call: () => Promise<T>): Promise<T> {
+  const run = queue.then(call)
+  queue = run.catch(() => {})
+  return run
+}
+
+/** For everything but a purchase, which waits on the player for as long as they
+ * take. Without a limit, one lost reply would block every later call. */
+function serialQuery<T>(call: () => Promise<T>): Promise<T> {
+  return serial(
+    () =>
+      new Promise<T>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('billing timed out')), QUERY_TIMEOUT_MS)
+        call()
+          .then(resolve, reject)
+          .finally(() => clearTimeout(timer))
+      }),
+  )
+}
+
 /** True when this device can actually take a payment. False on web, on an
  * emulator without Play Services, and when the Play Store app is too old. */
 export async function isBillingAvailable(): Promise<boolean> {
   if (!isNative) return false
   try {
     const { NativePurchases } = await billing()
-    const { isBillingSupported } = await NativePurchases.isBillingSupported()
+    const { isBillingSupported } = await serialQuery(() => NativePurchases.isBillingSupported())
     return isBillingSupported
   } catch {
     return false
@@ -40,10 +70,12 @@ export async function fetchPrices(productIds: string[]): Promise<Record<string, 
   if (!isNative || productIds.length === 0) return {}
   try {
     const { NativePurchases, PURCHASE_TYPE } = await billing()
-    const { products } = await NativePurchases.getProducts({
-      productIdentifiers: productIds,
-      productType: PURCHASE_TYPE.INAPP,
-    })
+    const { products } = await serialQuery(() =>
+      NativePurchases.getProducts({
+        productIdentifiers: productIds,
+        productType: PURCHASE_TYPE.INAPP,
+      }),
+    )
     return Object.fromEntries(products.map((p) => [p.identifier, p.priceString]))
   } catch {
     // No prices means no buy buttons, which is the right failure: better to
@@ -57,7 +89,18 @@ export async function fetchPrices(productIds: string[]): Promise<Record<string, 
 export type PurchaseAttempt =
   | { status: 'ok'; purchaseToken: string }
   | { status: 'cancelled' }
+  /** A deferred payment (e.g. cash) that hasn't cleared yet. */
+  | { status: 'pending' }
   | { status: 'unavailable' }
+
+/** The Android plugin rejects for every outcome but success, and its message is
+ * all there is to tell them apart. "not purchased" covers the player closing
+ * the sheet and errors Play has already shown them, so neither needs repeating. */
+function failedAttempt(err: unknown): 'cancelled' | 'pending' | 'unavailable' {
+  const message = err instanceof Error ? err.message.toLowerCase() : ''
+  if (message.includes('cancel') || message.includes('not purchased')) return 'cancelled'
+  return message.includes('pending') ? 'pending' : 'unavailable'
+}
 
 /**
  * Run the Play purchase sheet for one consumable coin pack.
@@ -75,21 +118,73 @@ export async function purchasePack(productId: string): Promise<PurchaseAttempt> 
   if (!isNative) return { status: 'unavailable' }
   try {
     const { NativePurchases, PURCHASE_TYPE } = await billing()
-    const transaction = await NativePurchases.purchaseProduct({
-      productIdentifier: productId,
-      productType: PURCHASE_TYPE.INAPP,
-      isConsumable: false,
-      autoAcknowledgePurchases: false,
-    })
+    const transaction = await serial(() =>
+      NativePurchases.purchaseProduct({
+        productIdentifier: productId,
+        productType: PURCHASE_TYPE.INAPP,
+        isConsumable: false,
+        autoAcknowledgePurchases: false,
+      }),
+    )
     return transaction.purchaseToken
       ? { status: 'ok', purchaseToken: transaction.purchaseToken }
       : { status: 'unavailable' }
   } catch (err) {
-    // The plugin rejects both when the player dismisses the sheet and when
-    // something genuinely broke; the message is all we have to tell them
-    // apart, and a dismissal must never surface as an error.
-    const message = err instanceof Error ? err.message.toLowerCase() : ''
-    return message.includes('cancel') ? { status: 'cancelled' } : { status: 'unavailable' }
+    return { status: failedAttempt(err) }
+  }
+}
+
+export type RemoveAdsPurchase = 'ok' | 'cancelled' | 'pending' | 'unavailable'
+
+/** Run the Play purchase sheet for Remove Ads. Acknowledged on the spot: there
+ * is nothing for our server to credit, so nothing to wait for. */
+export async function purchaseRemoveAds(): Promise<RemoveAdsPurchase> {
+  if (!isNative) return 'unavailable'
+  try {
+    const { NativePurchases, PURCHASE_TYPE } = await billing()
+    await serial(() =>
+      NativePurchases.purchaseProduct({
+        productIdentifier: REMOVE_ADS_PRODUCT_ID,
+        productType: PURCHASE_TYPE.INAPP,
+        isConsumable: false,
+        autoAcknowledgePurchases: true,
+      }),
+    )
+    return 'ok'
+  } catch (err) {
+    return failedAttempt(err)
+  }
+}
+
+/**
+ * Whether Play holds a completed Remove Ads purchase for this Google account.
+ *
+ * False also means "couldn't find out": the plugin reports a failed query as an
+ * empty list. Don't revoke anything on a false alone.
+ */
+export async function ownsRemoveAds(): Promise<boolean> {
+  if (!isNative) return false
+  try {
+    const { NativePurchases, PURCHASE_TYPE } = await billing()
+    const { purchases } = await serialQuery(() =>
+      NativePurchases.getPurchases({ productType: PURCHASE_TYPE.INAPP }),
+    )
+    // "1" is PURCHASED; a pending payment is listed too, under another state.
+    const held = purchases.find(
+      (p) => p.productIdentifier === REMOVE_ADS_PRODUCT_ID && p.purchaseState === '1',
+    )
+    if (!held) return false
+    const { purchaseToken } = held
+    if (!held.isAcknowledged && purchaseToken) {
+      // Google refunds anything left unacknowledged for 3 days. A failure here
+      // is retried on the next check.
+      await serialQuery(() => NativePurchases.acknowledgePurchase({ purchaseToken })).catch((err) =>
+        console.error('[billing] acknowledge failed', err),
+      )
+    }
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -105,7 +200,7 @@ export async function consume(purchaseToken: string): Promise<void> {
   if (!isNative) return
   try {
     const { NativePurchases } = await billing()
-    await NativePurchases.consumePurchase({ purchaseToken })
+    await serialQuery(() => NativePurchases.consumePurchase({ purchaseToken }))
   } catch (err) {
     console.error('[billing] consume failed', err)
   }
@@ -131,8 +226,12 @@ export async function listUnconsumed(): Promise<PendingPurchase[]> {
   if (!isNative) return []
   try {
     const { NativePurchases, PURCHASE_TYPE } = await billing()
-    const { purchases } = await NativePurchases.getPurchases({ productType: PURCHASE_TYPE.INAPP })
+    const { purchases } = await serialQuery(() =>
+      NativePurchases.getPurchases({ productType: PURCHASE_TYPE.INAPP }),
+    )
     return purchases
+      // Owned for good, not owed: consuming it would take it off the player.
+      .filter((p) => p.productIdentifier !== REMOVE_ADS_PRODUCT_ID)
       .filter((p): p is typeof p & { purchaseToken: string } => Boolean(p.purchaseToken))
       .map((p) => ({ productId: p.productIdentifier, purchaseToken: p.purchaseToken }))
   } catch (err) {

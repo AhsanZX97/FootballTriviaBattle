@@ -68,6 +68,19 @@
   text-shadow: 1px 1px 0 #000;
 }
 
+.shop-confirm__short {
+  margin: 0 0 16px;
+}
+
+.shop-confirm__need {
+  margin: 0 0 14px;
+  color: #ffcf1a;
+  font-family: 'Press Start 2P', ui-monospace, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.5;
+  text-shadow: 1px 1px 0 #000;
+}
+
 .shop-confirm__actions {
   display: flex;
   gap: 10px;

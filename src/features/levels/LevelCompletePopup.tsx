@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import chestOpen from '../../assets/levels/chest-open.png'
 import { useSuppressBanner } from '../../services/ads'
+import { AdBonusButton } from '../coins/components/AdBonusButton'
 import { CoinReward } from '../match/components/CoinReward'
 import { prizeArt } from './prizeArt'
 import type { PrizeResult } from './store'
@@ -62,6 +63,7 @@ export function LevelCompletePopup({ level, result, onEquip, onClose }: Props) {
             </>
           )}
           <div className="level-prize-popup__actions">
+            <AdBonusButton />
             {item && onEquip && (
               <button
                 type="button"

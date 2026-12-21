@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { coinsStore, REWARDED_AD_COINS, REWARDED_ADS_PER_DAY, type CoinsStore } from '../store'
 import { authStore } from '../../auth/store'
+import { RemoveAdsOffer } from '../../removeAds/components/RemoveAdsOffer'
 import { Sprite } from '../../../components/Sprite'
 import './GetCoinsPopup.css'
 import { useT } from '../../../services/i18n/store'
@@ -44,7 +45,8 @@ export function GetCoinsPopup({ onClose, store = coinsStore }: Props) {
   }, [onClose])
 
   const exhausted = coins.remaining === 0 && !dev
-  const disabled = coins.watching || !signedIn || exhausted
+  // Signed out the reward is banked on-device; only an unresolved session waits.
+  const disabled = coins.watching || (auth.status === 'loading' && !dev) || exhausted
   // A pack Play couldn't price is not offered at all: a buy button whose cost
   // we can't state is not something to put in front of a player.
   const sellablePacks = coins.packs.filter((p) => p.priceString !== null)
@@ -125,6 +127,8 @@ export function GetCoinsPopup({ onClose, store = coinsStore }: Props) {
               </ul>
             </>
           )}
+
+          <RemoveAdsOffer />
 
           {coins.error && <p className="getcoins__error">{coins.error}</p>}
         </div>

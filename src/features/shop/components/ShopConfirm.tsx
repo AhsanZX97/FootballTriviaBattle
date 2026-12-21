@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import type { ShopItem } from '../../../types/customization'
 import { Sprite } from '../../../components/Sprite'
+import { AdBonusButton } from '../../coins/components/AdBonusButton'
 import './ShopConfirm.css'
 import { useT } from '../../../services/i18n/store'
 
@@ -17,6 +18,10 @@ type Props = {
   error?: string | null
   /** True when this item is already the equipped one. */
   equipped?: boolean
+  /** Coins still needed to afford the item; 0 when it can be bought now. */
+  shortBy?: number
+  /** Opens the get-coins popup, offered in place of BUY while short. */
+  onGetCoins: () => void
   onBuy: () => void
   onEquip: () => void
   onCancel: () => void
@@ -25,7 +30,18 @@ type Props = {
 /** Buy/equip confirmation. Presentational — ShopPopup owns the store calls.
  * Sits above the shop popup (z 200) on the same layer as the challenge modal,
  * and borrows its panel/button skin so the app's confirmations look alike. */
-export function ShopConfirm({ item, mode, busy, error, equipped, onBuy, onEquip, onCancel }: Props) {
+export function ShopConfirm({
+  item,
+  mode,
+  busy,
+  error,
+  equipped,
+  shortBy = 0,
+  onGetCoins,
+  onBuy,
+  onEquip,
+  onCancel,
+}: Props) {
   const t = useT()
   // Escape cancels, matching the app's other dismissable overlays.
   useEffect(() => {
@@ -37,6 +53,7 @@ export function ShopConfirm({ item, mode, busy, error, equipped, onBuy, onEquip,
   }, [onCancel])
 
   const buying = mode === 'buy'
+  const short = buying && shortBy > 0
 
   return (
     <div
@@ -69,10 +86,25 @@ export function ShopConfirm({ item, mode, busy, error, equipped, onBuy, onEquip,
           )}
         </p>
 
-        {error && <p className="shop-confirm__error">{error}</p>}
+        {short ? (
+          <div className="shop-confirm__short">
+            <p className="shop-confirm__need">{`YOU NEED ${shortBy} MORE`}</p>
+            <AdBonusButton repeatable />
+          </div>
+        ) : (
+          error && <p className="shop-confirm__error">{error}</p>
+        )}
 
         <div className="shop-confirm__actions">
-          {buying ? (
+          {short ? (
+            <button
+              type="button"
+              className="shop-confirm__btn shop-confirm__btn--go"
+              onClick={onGetCoins}
+            >
+              GET COINS
+            </button>
+          ) : buying ? (
             <button
               type="button"
               className="shop-confirm__btn shop-confirm__btn--go"

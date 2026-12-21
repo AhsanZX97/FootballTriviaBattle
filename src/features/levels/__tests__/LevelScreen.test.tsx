@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { createLevelStore, type LevelStore } from '../store'
 import { LevelScreen } from '../LevelScreen'
+import { authStore } from '../../auth/store'
 import { LEVELS } from '../../../game/levels/manifest'
 import { footballBank } from '../../../services/trivia/bank'
 import type { LevelsApi } from '../../../services/levels'
@@ -105,6 +106,17 @@ describe('LevelScreen — finishing the level', () => {
     expect(await screen.findByText('You already own goal + horn')).toBeDefined()
     expect(screen.getByRole('status', { name: /100/ })).toBeDefined()
     expect(screen.queryByRole('button', { name: 'EQUIP NOW' })).toBeNull()
+  })
+
+  it('offers the ad bonus with the prize', async () => {
+    const auth = { ...authStore.getState(), status: 'signedOut' as const }
+    const spy = vi.spyOn(authStore, 'getState').mockReturnValue(auth)
+    const store = makeStore()
+    await solveAll(store)
+    render(<LevelScreen level={1} store={store} onBack={() => {}} onOpen={() => {}} />)
+
+    expect(await screen.findByRole('button', { name: 'WATCH AD +25' })).toBeDefined()
+    spy.mockRestore()
   })
 
   it('closes the reveal', async () => {

@@ -25,6 +25,7 @@ import { matchStore, QUESTION_TIME_SECONDS } from '../store'
 import { MatchScreen } from '../MatchScreen'
 import { FEEDBACK_MS } from '../engine/shotTimeline'
 import { localProgressStore } from '../../progress/store'
+import { authStore } from '../../auth/store'
 import { play, playGoalCelebration } from '../../../services/sound'
 
 let pitch: PitchState
@@ -219,6 +220,27 @@ describe('MatchScreen', () => {
     expect(screen.queryByText(/you lose/i)).toBeNull()
     expect(screen.getByText('1 – 1')).toBeDefined()
     expect(screen.getByText(/bob left/i)).toBeDefined()
+  })
+
+  it('offers the ad bonus on a finished match, but not an abandoned one', async () => {
+    const auth = { ...authStore.getState(), status: 'signedOut' as const }
+    const spy = vi.spyOn(authStore, 'getState').mockReturnValue(auth)
+    const finished = startMatch()
+    for (let i = 0; i < 5; i++) {
+      finished.emit({ type: 'kickResolved', by: 'you', scored: false })
+      finished.emit({ type: 'kickResolved', by: 'opponent', scored: true })
+    }
+    const view = await mount()
+    expect(screen.getByRole('button', { name: 'WATCH AD +25' })).toBeDefined()
+    view.unmount()
+
+    matchStore.reset()
+    const abandoned = startMatch()
+    abandoned.emit({ type: 'opponentLeft' })
+    await mount()
+    expect(screen.getByText(/match abandoned/i)).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'WATCH AD +25' })).toBeNull()
+    spy.mockRestore()
   })
 
   it('keeps the equipped GK skin during the opponent-kick feedback while defending', async () => {

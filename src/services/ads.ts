@@ -79,7 +79,7 @@ export async function showBottomBanner(): Promise<void> {
     if (!(await consent.gather()).canRequestAds) return
     const { AdMob, BannerAdPosition, BannerAdSize } = await admob()
     // the consent form can take a while: the screen that wanted a banner may be gone
-    if (!bannerDesired || suppressCount > 0) return
+    if (!bannerWanted()) return
     if (bannerCreated) {
       await AdMob.resumeBanner()
     } else {
@@ -106,16 +106,30 @@ export async function hideBottomBanner(): Promise<void> {
   }
 }
 
-// The banner's on-screen state is (desired && not suppressed). `desired` is set
+// The banner's on-screen state is (desired && not suppressed && not removed).
+// `bannersRemoved` is a paid Remove Ads purchase. `desired` is set
 // by the screen that wants a banner (via useBottomBanner); `suppressCount`
 // temporarily hides it — e.g. while a modal with a text field is open, so the
 // Android soft keyboard doesn't shove the native overlay up over the content.
 let bannerDesired = false
 let suppressCount = 0
+let bannersRemoved = false
+
+function bannerWanted(): boolean {
+  return bannerDesired && suppressCount === 0 && !bannersRemoved
+}
 
 function applyBannerState(): void {
-  if (bannerDesired && suppressCount === 0) void showBottomBanner()
+  if (bannerWanted()) void showBottomBanner()
   else void hideBottomBanner()
+}
+
+/** Turns banners off for a player who paid to remove them (or back on after a
+ * refund). Rewarded ads are unaffected: the player asks for those. */
+export function setBannersRemoved(removed: boolean): void {
+  if (removed === bannersRemoved) return
+  bannersRemoved = removed
+  applyBannerState()
 }
 
 /** Keeps the bottom banner on screen while `visible` is true, hidden otherwise. */

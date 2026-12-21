@@ -208,6 +208,31 @@ describe('coins store', () => {
   })
 })
 
+describe('coins store — ad cooldown', () => {
+  it('holds back a signed-in ad the server would refuse to pay for', async () => {
+    let time = 1_000_000
+    const deps = makeDeps()
+    const store = createCoinsStore({ ...deps, now: () => time })
+    await store.watchAdForCoins()
+
+    time += 20_000
+    await expect(store.watchAdForCoins()).resolves.toBe('cooldown')
+    expect(deps.showAd).toHaveBeenCalledTimes(1)
+    expect(store.getState().error).toBe('Next ad ready in 40s.')
+
+    time += 40_000
+    await expect(store.watchAdForCoins()).resolves.toBe('ok')
+  })
+
+  it('never makes a signed-out player wait', async () => {
+    const deps = makeDeps({ status: 'signedOut' })
+    const store = createCoinsStore({ ...deps, now: () => 1_000_000 })
+    await store.watchAdForCoins()
+
+    await expect(store.watchAdForCoins()).resolves.toBe('ok')
+  })
+})
+
 describe('coins store — coin packs', () => {
   it('offers no packs until they are loaded', () => {
     const store = createCoinsStore(makeDeps())
@@ -295,6 +320,16 @@ describe('coins store — coin packs', () => {
 
     expect(deps.billing.consume).not.toHaveBeenCalled()
     expect(deps.coinUpdates).toEqual([])
+  })
+
+  it('leaves a payment Play is still clearing for the recovery sweep', async () => {
+    const deps = makeDeps({ billing: { attempt: { status: 'pending' } } })
+    const store = createCoinsStore(deps)
+
+    await expect(store.buyPack('coins_500')).resolves.toBe('pending')
+
+    expect(deps.api.redeemPurchase).not.toHaveBeenCalled()
+    expect(store.getState()).toMatchObject({ purchasing: null, error: null })
   })
 
   it('says nothing when the player backs out of the Play sheet', async () => {

@@ -8,6 +8,7 @@ import { PitchScene, type SceneFeedback } from './components/PitchScene'
 import { playerPortrait } from './playerPortrait'
 import type { ShotEvent } from './engine/shotTimeline'
 import { CoinReward } from './components/CoinReward'
+import { AdBonusButton } from '../coins/components/AdBonusButton'
 import { PreMatchCountdown } from '../lobby/components/PreMatchCountdown'
 import { fadeOutCrowd, play, playGoalCelebration } from '../../services/sound'
 import { useBottomBanner } from '../../services/ads'
@@ -172,6 +173,7 @@ export function MatchScreen({ onExit, onMainMenu }: Props) {
         <p className="match__final-score">
           {result.userScore} – {result.cpuScore}
         </p>
+        {!state.matchAbandoned && <AdBonusButton />}
         {state.opponentLeft ? (
           <p className="match__status">{t('match.opponentLeft', { name: opponentLabel })}</p>
         ) : (

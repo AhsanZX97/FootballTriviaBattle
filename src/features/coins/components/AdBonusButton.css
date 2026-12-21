@@ -1,0 +1,42 @@
+.ad-bonus {
+  width: 100%;
+}
+
+/* The match result stacks its buttons in one pinned-width column. */
+.match--message .ad-bonus {
+  width: min(88%, 320px);
+}
+
+.ad-bonus__btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 8px;
+  border: none;
+  border-radius: 4px;
+  background: #2fae4e;
+  color: #fff;
+  font-family: 'Press Start 2P', ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.4);
+  box-shadow:
+    0 0 0 2px #0a0a0a,
+    2px 2px 0 2px rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+}
+
+.ad-bonus__btn:disabled {
+  background: #4a5a4e;
+  color: #9aa0aa;
+  cursor: not-allowed;
+}
+
+.ad-bonus__error {
+  margin: 12px 0 0;
+  color: #ff8b8b;
+  font-family: 'Press Start 2P', ui-monospace, Consolas, monospace;
+  font-size: 9px;
+  line-height: 1.5;
+  text-align: center;
+  text-shadow: 1px 1px 0 #000;
+}
