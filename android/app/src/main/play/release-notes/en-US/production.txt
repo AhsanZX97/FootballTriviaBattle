@@ -1,4 +1,5 @@
-- New home screen: today's challenge and your next level are up front
-- Daily rewards grow with your streak, up to 100 coins on day 7
-- One big button to jump into a 1v1 penalty shootout
-- Sound, sign-in and privacy settings are now behind the gear icon
+- New: Remove Ads. One payment and the banner ads are gone for good, even if you reinstall
+- More ways to earn: watch an optional ad for +25 coins after a match, a level or your daily reward
+- Short of coins in the shop? You now see exactly how many more you need
+- Less waiting: 1v1 finds you an opponent faster
+- Fixes and improvements
