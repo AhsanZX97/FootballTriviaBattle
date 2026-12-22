@@ -35,8 +35,8 @@ android {
         applicationId "com.degreatahsan.footballtriviabattle"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 20
-        versionName "1.4.8"
+        versionCode 21
+        versionName "1.4.9"
         resValue "string", "tiktok_app_secret", tiktokProperties.getProperty("appSecret", "UNSET")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

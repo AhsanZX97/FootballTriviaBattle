@@ -1,5 +1,3 @@
-- New: Remove Ads. One payment and the banner ads are gone for good, even if you reinstall
-- More ways to earn: watch an optional ad for +25 coins after a match, a level or your daily reward
-- Short of coins in the shop? You now see exactly how many more you need
-- Less waiting: 1v1 finds you an opponent faster
-- Fixes and improvements
+- Fixed matches getting stuck on "waiting" when your opponent kicked first
+- Pressing back while finding a match now cancels it
+- Stability improvements for 1v1 matches
