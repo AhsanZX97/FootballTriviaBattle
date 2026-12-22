@@ -2,7 +2,14 @@ import type { ClientMessage, ServerMessage } from '../../types/multiplayer'
 import type { Question } from '../../types/trivia'
 import type { MultiplayerSocket } from './socket'
 import type { BotProfile } from './bot'
-import { botKickDelayMs, botRematchDelayMs, botScores, createBotProfile } from './bot'
+import {
+  botKickDelayMs,
+  botRematchDelayMs,
+  botScores,
+  createBotProfile,
+  OPENING_KICK_DELAY_MS,
+  REMATCH_OPENING_KICK_DELAY_MS,
+} from './bot'
 import { activeSlot, applyKick, createRoom, voteRematch, type PlayerSlot, type Room } from '../../game/room'
 import { isMatchOver } from '../../game/shootout'
 import { getQuestions } from '../trivia/questionSource'
@@ -30,18 +37,6 @@ import { getQuestions } from '../trivia/questionSource'
 
 /** Questions drawn per local match — mirrors QUESTIONS_PER_MATCH server-side. */
 export const LOCAL_QUESTION_BATCH = 30
-
-/**
- * How long the bot waits before the opening kick of a match, on top of its
- * normal thinking time. The lobby plays a found/who-first/3-2-1 sequence
- * (~5s, see PreMatchCountdown) before the match screen mounts and starts
- * listening, so a bot that kicked into that gap would have its kick dropped.
- * Generous on purpose — being a second late is invisible, being early is a
- * frozen match.
- */
-export const OPENING_KICK_DELAY_MS = 5_500
-/** The same, for a rematch — its countdown skips the "found" beat (~4.1s). */
-export const REMATCH_OPENING_KICK_DELAY_MS = 4_500
 
 /** Injected in tests to make timing and dice rolls deterministic. */
 export interface LocalMatchDeps {
@@ -85,8 +80,9 @@ export async function createLocalMatch(deps: LocalMatchDeps = {}): Promise<Local
   let pending: ReturnType<typeof setTimeout> | null = null
   let closed = false
 
-  const yourSlot: PlayerSlot = youGoFirst ? 'a' : 'b'
-  const botSlot: PlayerSlot = youGoFirst ? 'b' : 'a'
+  // Read off the room each time: a rematch can swap who sits in which slot.
+  const yourSlot = (): PlayerSlot => (room.players.a.id === YOU.id ? 'a' : 'b')
+  const botSlot = (): PlayerSlot => (yourSlot() === 'a' ? 'b' : 'a')
 
   const emit = (message: ServerMessage) => {
     if (!closed) messageHandlers.forEach((h) => h(message))
@@ -104,21 +100,21 @@ export async function createLocalMatch(deps: LocalMatchDeps = {}): Promise<Local
   /** Resolve one kick and report it from the player's point of view. */
   function resolveKick(slot: PlayerSlot, scored: boolean) {
     room = applyKick(room, slot, scored)
-    emit({ type: 'kickResolved', by: slot === yourSlot ? 'you' : 'opponent', scored })
+    emit({ type: 'kickResolved', by: slot === yourSlot() ? 'you' : 'opponent', scored })
     if (!isMatchOver(room.shootout)) takeBotTurnIfDue()
   }
 
   /** If the ball is now the bot's, let it "think", then kick. */
   function takeBotTurnIfDue(extraDelayMs = 0) {
-    if (isMatchOver(room.shootout) || activeSlot(room.shootout) !== botSlot) return
-    after(extraDelayMs + botKickDelayMs(rng), () => resolveKick(botSlot, botScores(opponent, rng)))
+    if (isMatchOver(room.shootout) || activeSlot(room.shootout) !== botSlot()) return
+    after(extraDelayMs + botKickDelayMs(rng), () => resolveKick(botSlot(), botScores(opponent, rng)))
   }
 
   /** The bot accepts every rematch — the player should never wait out a vote
    * that will never land. This is the second of the two votes, so the room
    * resets here and a fresh question batch goes out with it. */
   async function startRematch() {
-    room = voteRematch(room, botSlot, () => rng() < 0.5).room
+    room = voteRematch(room, botSlot(), () => rng() < 0.5).room
     const nextQuestions = await loadQuestions(LOCAL_QUESTION_BATCH)
     if (closed) return
     emit({
@@ -133,11 +129,11 @@ export async function createLocalMatch(deps: LocalMatchDeps = {}): Promise<Local
     switch (message.type) {
       case 'kickResult':
         // Mirrors applyKick's own guard: a kick that isn't ours is ignored.
-        if (isMatchOver(room.shootout) || activeSlot(room.shootout) !== yourSlot) return
-        resolveKick(yourSlot, message.scored)
+        if (isMatchOver(room.shootout) || activeSlot(room.shootout) !== yourSlot()) return
+        resolveKick(yourSlot(), message.scored)
         return
       case 'rematchVote':
-        room = voteRematch(room, yourSlot, () => rng() < 0.5).room
+        room = voteRematch(room, yourSlot(), () => rng() < 0.5).room
         emit({ type: 'rematchVotes', count: 1 })
         after(botRematchDelayMs(rng), () => void startRematch())
         return

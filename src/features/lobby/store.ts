@@ -1,8 +1,9 @@
-import type { LobbyPhase } from '../../types/multiplayer'
+import type { LobbyPhase, ServerMessage } from '../../types/multiplayer'
 import type { Question } from '../../types/trivia'
 import type { MultiplayerSocket } from '../../services/multiplayer/socket'
 import { connectWithAuth } from '../../services/multiplayer/socket'
 import { BOT_QUEUE_TIMEOUT_MS } from '../../services/multiplayer/bot'
+import { holdMessages } from '../../services/multiplayer/holdMessages'
 import { createLocalMatch, type LocalMatch } from '../../services/multiplayer/localSocket'
 import { questionsFromMatchPayload } from '../../services/trivia/bank/localised'
 import { i18nStore } from '../../services/i18n/store'
@@ -37,6 +38,9 @@ export interface MatchReadySession {
   opponentGkSkin: string | null
   youGoFirst: boolean
   questions: Question[]
+  /** Drains what the socket received during the countdown, before the match
+   * was listening (see holdMessages). */
+  takeEarlyMessages?: () => ServerMessage[]
 }
 
 export interface LobbyState {
@@ -78,6 +82,8 @@ export function createLobbyStore(connectFn: ConnectFn = connectWithAuth, deps: L
 
   let state = initialState()
   let socket: MultiplayerSocket | null = null
+  /** Set from match found until handoff: drains messages held meanwhile. */
+  let takeHeld: (() => ServerMessage[]) | null = null
   /** Armed while searching: fires when we stop waiting on the server. */
   let fallbackTimer: ReturnType<typeof setTimeout> | null = null
   /** Active while queueing only — every other path (cancel, matched, error,
@@ -90,6 +96,11 @@ export function createLobbyStore(connectFn: ConnectFn = connectWithAuth, deps: L
 
   const getState = () => state
   const getSocket = () => socket
+  const takeEarlyMessages = (): ServerMessage[] => {
+    const held = takeHeld?.() ?? []
+    takeHeld = null
+    return held
+  }
   const subscribe = (l: Listener): (() => void) => {
     listeners.add(l)
     return () => void listeners.delete(l)
@@ -132,6 +143,7 @@ export function createLobbyStore(connectFn: ConnectFn = connectWithAuth, deps: L
       return
     }
     socket = match.socket
+    takeHeld = holdMessages(match.socket)
     analytics.track('quickmatch_matched', {
       waitedMs: Date.now() - queueStartedAt,
       likelyBot: true,
@@ -198,6 +210,7 @@ export function createLobbyStore(connectFn: ConnectFn = connectWithAuth, deps: L
           // socket survives into the match, whose own connectionLost handling takes over
           clearFallback()
           detachClose()
+          takeHeld = holdMessages(newSocket)
           const waitedMs = Date.now() - queueStartedAt
           // Bots use the same randomName() names as anonymous players, so the
           // wait is the only signal we have: a strong proxy, not proof.
@@ -242,6 +255,7 @@ export function createLobbyStore(connectFn: ConnectFn = connectWithAuth, deps: L
     connectAttempt++
     clearFallback()
     detachClose()
+    takeEarlyMessages()
     socket?.send({ type: 'cancel' })
     socket?.close()
     socket = null
@@ -256,6 +270,7 @@ export function createLobbyStore(connectFn: ConnectFn = connectWithAuth, deps: L
     connectAttempt++
     clearFallback()
     detachClose()
+    takeEarlyMessages()
     socket = null
     set({
       phase: 'idle',
@@ -267,7 +282,7 @@ export function createLobbyStore(connectFn: ConnectFn = connectWithAuth, deps: L
     })
   }
 
-  return { getState, getSocket, subscribe, setName, rerollName, quickMatch, cancel, reset }
+  return { getState, getSocket, takeEarlyMessages, subscribe, setName, rerollName, quickMatch, cancel, reset }
 }
 
 export const lobbyStore = createLobbyStore()

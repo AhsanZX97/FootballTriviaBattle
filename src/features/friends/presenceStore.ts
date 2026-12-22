@@ -1,6 +1,7 @@
 import type { ChallengeFailReason, ServerMessage } from '../../types/multiplayer'
 import type { MultiplayerSocket } from '../../services/multiplayer/socket'
 import { connectWithAuth } from '../../services/multiplayer/socket'
+import { holdMessages } from '../../services/multiplayer/holdMessages'
 import type { MatchReadySession } from '../lobby/store'
 import { questionsFromMatchPayload } from '../../services/trivia/bank/localised'
 import { i18nStore, t } from '../../services/i18n/store'
@@ -186,6 +187,7 @@ export function createPresenceStore(
           opponentGkSkin: message.opponentGkSkin ?? null,
           youGoFirst: message.youGoFirst,
           questions: questionsFromMatchPayload(message, i18nStore.getLocale()),
+          takeEarlyMessages: holdMessages(s),
         }
         // hand our socket to the match and stand down until we're back on the menu
         desired = false

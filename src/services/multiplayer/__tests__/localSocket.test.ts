@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ServerMessage } from '../../../types/multiplayer'
 import type { Question } from '../../../types/trivia'
-import { createLocalMatch, LOCAL_QUESTION_BATCH, OPENING_KICK_DELAY_MS } from '../localSocket'
+import { BOT_REMATCH_DELAY_MS, OPENING_KICK_DELAY_MS } from '../bot'
+import { createLocalMatch, LOCAL_QUESTION_BATCH } from '../localSocket'
 
 const sample: Question[] = Array.from({ length: 4 }, (_, i) => ({
   id: `q${i}`,
@@ -175,5 +176,27 @@ describe('createLocalMatch', () => {
       match.clock.advance(10_000)
     }
     expect(match.seen.some((m) => m.type === 'coinsAwarded')).toBe(false)
+  })
+
+  it('has the bot kick first when a rematch swaps who starts', async () => {
+    // fallback 0.4 vs skill 0.45: the bot scores every kick, and 0.4 < 0.5
+    // makes the rematch coin flip swap the slots.
+    const match = await localMatch({ rolls: [0, 0.9, 0.1], fallback: 0.4 })
+    expect(match.youGoFirst).toBe(true)
+    for (let i = 0; i < 5; i++) {
+      match.socket.send({ type: 'kickResult', scored: false })
+      match.clock.advance(10_000)
+    }
+    match.socket.send({ type: 'rematchVote' })
+    match.clock.advance(BOT_REMATCH_DELAY_MS.max)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(match.seen).toContainEqual(expect.objectContaining({ type: 'rematchStart', youGoFirst: false }))
+
+    match.seen.length = 0
+    match.clock.advance(15_000)
+    expect(match.seen).toEqual([{ type: 'kickResolved', by: 'opponent', scored: true }])
+    match.socket.send({ type: 'kickResult', scored: true })
+    expect(match.seen).toContainEqual({ type: 'kickResolved', by: 'you', scored: true })
   })
 })

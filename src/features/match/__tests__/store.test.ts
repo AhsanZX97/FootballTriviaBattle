@@ -326,4 +326,32 @@ describe('matchStore 1v1 session', () => {
     expect(matchStore.getState().connectionLost).toBe(false)
     expect(matchStore.getState().opponentLeft).toBe(true)
   })
+
+  it('applies a bot kick that landed during the countdown instead of losing it', () => {
+    const early: ServerMessage[] = [{ type: 'kickResolved', by: 'opponent', scored: true }]
+    const { session, fake } = readySession({ youGoFirst: false, takeEarlyMessages: () => early })
+    matchStore.start1v1(session)
+
+    expect(matchStore.getState().shootout).toMatchObject({ stage: 'shoot', cpuScore: 1 })
+    matchStore.submitAnswer1v1(true)
+    expect(fake.sent).toEqual([{ type: 'kickResult', scored: true }])
+  })
+
+  it('forfeits to me when the opponent left during the countdown', () => {
+    const { session } = readySession({ takeEarlyMessages: () => [{ type: 'opponentLeft' }] })
+    matchStore.start1v1(session)
+    expect(matchStore.getState()).toMatchObject({ opponentLeft: true, matchAbandoned: true })
+  })
+
+  it('surfaces connectionLost when the socket already closed during the countdown', () => {
+    const fake = createFakeSocket()
+    // the real socket fires a late-attached close handler immediately
+    fake.socket.onClose = (h) => {
+      h()
+      return () => {}
+    }
+    const { session } = readySession({}, fake)
+    matchStore.start1v1(session)
+    expect(matchStore.getState().connectionLost).toBe(true)
+  })
 })

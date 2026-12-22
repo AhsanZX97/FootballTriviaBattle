@@ -35,6 +35,17 @@ export const BOT_SKILL = { min: 0.45, max: 0.75 }
  */
 export const BOT_KICK_DELAY_MS = { min: 2_500, max: 9_000 }
 
+/**
+ * Extra wait before a bot's opening kick, on top of its thinking time. The
+ * client plays a found/who-first/3-2-1 sequence (~5s, see PreMatchCountdown)
+ * before the match screen starts listening, and released builds drop a kick
+ * that lands in that gap, which desyncs the match for good. Generous on
+ * purpose: a second late is invisible, early is a frozen match.
+ */
+export const OPENING_KICK_DELAY_MS = 5_500
+/** The same, for a rematch, whose countdown skips the "found" beat (~4.1s). */
+export const REMATCH_OPENING_KICK_DELAY_MS = 4_500
+
 /** How long a bot takes to accept a rematch, so it doesn't answer instantly. */
 export const BOT_REMATCH_DELAY_MS = { min: 1_500, max: 4_000 }
 

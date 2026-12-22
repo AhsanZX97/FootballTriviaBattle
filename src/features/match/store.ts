@@ -213,13 +213,6 @@ function createMatchStore() {
   function start1v1(session: MatchReadySession) {
     socket = session.socket
     closingIntentionally = false
-    socket.onMessage(handleSocketMessage)
-    socket.onClose(() => {
-      // A clean opponent disconnect arrives as an 'opponentLeft' message first;
-      // reaching here without that means the server or our own link dropped.
-      if (closingIntentionally || state.opponentLeft) return
-      set({ connectionLost: true })
-    })
     set({
       ...initialState,
       phase: 'active',
@@ -229,6 +222,16 @@ function createMatchStore() {
       shootout: { ...createInitialState(), stage: session.youGoFirst ? 'shoot' : 'keep' },
     })
     analytics.track('match_start', { mode: '1v1' })
+    // Listen only once the fresh state is in place: held messages replay right
+    // here, and onClose fires immediately if the socket died in the countdown.
+    session.takeEarlyMessages?.().forEach(handleSocketMessage)
+    socket.onMessage(handleSocketMessage)
+    socket.onClose(() => {
+      // A clean opponent disconnect arrives as an 'opponentLeft' message first;
+      // reaching here without that means the server or our own link dropped.
+      if (closingIntentionally || state.opponentLeft) return
+      set({ connectionLost: true })
+    })
   }
 
   /**

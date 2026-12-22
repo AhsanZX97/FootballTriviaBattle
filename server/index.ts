@@ -23,6 +23,8 @@ import {
   botRematchDelayMs,
   botScores,
   createBotProfile,
+  OPENING_KICK_DELAY_MS,
+  REMATCH_OPENING_KICK_DELAY_MS,
 } from './bot'
 import type { BotProfile } from './bot'
 
@@ -561,9 +563,13 @@ function disposeBot(bot: Connection) {
 
 function handleBotMessage(bot: Connection, message: ServerMessage) {
   switch (message.type) {
+    // Opening kicks wait out the player's countdown: until it ends their
+    // client isn't listening, and a kick it misses freezes the match.
     case 'matched':
+      if (message.youGoFirst) scheduleBotKick(bot, OPENING_KICK_DELAY_MS)
+      return
     case 'rematchStart':
-      if (message.youGoFirst) scheduleBotKick(bot)
+      if (message.youGoFirst) scheduleBotKick(bot, REMATCH_OPENING_KICK_DELAY_MS)
       return
     case 'kickResolved':
       // The opponent's kick just landed, so the next one is the bot's.
@@ -595,10 +601,10 @@ function scheduleBotAction(bot: Connection, delayMs: number, act: () => void) {
   }, delayMs)
 }
 
-function scheduleBotKick(bot: Connection) {
+function scheduleBotKick(bot: Connection, extraDelayMs = 0) {
   const runtime = bots.get(bot.id)
   if (!runtime) return
-  scheduleBotAction(bot, botKickDelayMs(), () => {
+  scheduleBotAction(bot, extraDelayMs + botKickDelayMs(), () => {
     const entry = bot.roomId ? rooms.get(bot.roomId) : undefined
     if (!entry) return
     const slot = slotOf(entry, bot)

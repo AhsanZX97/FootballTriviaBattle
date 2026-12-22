@@ -185,7 +185,12 @@ function App() {
         else if (s === 'intro' && shopOpenRef.current) setShopOpen(false)
         else if (s === 'intro') void CapApp.exitApp()
         else if (s === 'levelQuestion') setScreen('level')
-        else if (s === 'lobby' || s === 'auth' || s === 'test' || s === 'level') setScreen('intro')
+        else if (s === 'lobby') {
+          // Leaving mid-search or mid-countdown has to drop the socket too, or
+          // the server plays the match on without us.
+          lobbyStore.cancel()
+          setScreen('intro')
+        } else if (s === 'auth' || s === 'test' || s === 'level') setScreen('intro')
         // in a match the on-screen buttons own every exit
       }).then((h) => {
         if (cancelled) h.remove()

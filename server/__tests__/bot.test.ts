@@ -3,6 +3,8 @@ import {
   BOT_KICK_DELAY_MS,
   BOT_REMATCH_DELAY_MS,
   BOT_SKILL,
+  OPENING_KICK_DELAY_MS,
+  REMATCH_OPENING_KICK_DELAY_MS,
   botKickDelayMs,
   botRematchDelayMs,
   botScores,
@@ -84,5 +86,16 @@ describe('botRematchDelayMs', () => {
   it('spans the configured deliberation window', () => {
     expect(botRematchDelayMs(rngOf(0))).toBe(BOT_REMATCH_DELAY_MS.min)
     expect(botRematchDelayMs(rngOf(1))).toBe(BOT_REMATCH_DELAY_MS.max)
+  })
+})
+
+describe('opening kick delays', () => {
+  // Sums of the stages in PreMatchCountdown.tsx: found 900 + whoFirst 1100 + 3 ticks.
+  const FULL_COUNTDOWN_MS = 5_000
+  const REMATCH_COUNTDOWN_MS = 4_100
+
+  it('outlasts the pre-match countdown even when the bot thinks its fastest', () => {
+    expect(OPENING_KICK_DELAY_MS).toBeGreaterThan(FULL_COUNTDOWN_MS)
+    expect(REMATCH_OPENING_KICK_DELAY_MS).toBeGreaterThan(REMATCH_COUNTDOWN_MS)
   })
 })

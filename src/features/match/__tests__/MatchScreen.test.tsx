@@ -287,4 +287,14 @@ describe('MatchScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: /lobby/i }))
     expect(onExit).toHaveBeenCalled()
   })
+
+  it('replays an opponent kick that was already applied before the screen mounted', async () => {
+    const match = startMatch({ youGoFirst: false })
+    match.emit({ type: 'kickResolved', by: 'opponent', scored: true })
+    await mount()
+
+    expect(pitch.feedback).toBe('concede')
+    finishShot()
+    expect(screen.getByText('Question 1?')).toBeTruthy()
+  })
 })

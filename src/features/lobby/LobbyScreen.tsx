@@ -35,6 +35,7 @@ export function LobbyScreen({ onBack, onMatchReady, onFriendlyMatch }: Props) {
         opponentGkSkin: state.opponentGkSkin,
         youGoFirst: state.youGoFirst,
         questions: state.questions,
+        takeEarlyMessages: lobbyStore.takeEarlyMessages,
       })
     }
   }

@@ -59,7 +59,9 @@ export function MatchScreen({ onExit, onMainMenu }: Props) {
   // already flipped to the next kicker by the time an opponent kick animates
   const [feedbackStage, setFeedbackStage] = useState<Stage>('shoot')
   const [timeLeft, setTimeLeft] = useState(QUESTION_TIME_SECONDS)
-  const kicksSeenRef = useRef(state.shootout.kicks.length)
+  // An opening kick taken during the countdown is already applied by the time
+  // we mount, so a lone kick counts as unseen and still gets its replay.
+  const kicksSeenRef = useRef(state.shootout.kicks.length === 1 ? 0 : state.shootout.kicks.length)
 
   const question = matchStore.getCurrentQuestion()
   const result = getResult(state.shootout)

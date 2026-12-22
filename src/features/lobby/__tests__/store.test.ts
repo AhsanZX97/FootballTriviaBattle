@@ -444,4 +444,19 @@ describe('reset', () => {
     expect(fake.isClosed()).toBe(false)
     expect(store.getSocket()).toBeNull()
   })
+
+  it('holds messages that arrive during the countdown for the match to pick up', async () => {
+    const fake = createFakeSocket()
+    const store = createLobbyStore(() => fake.socket)
+    await store.quickMatch()
+    fake.emit({ type: 'matched', opponentName: 'Bot', youGoFirst: false, questions: [] })
+    fake.emit({ type: 'kickResolved', by: 'opponent', scored: true })
+
+    expect(store.takeEarlyMessages()).toContainEqual({
+      type: 'kickResolved',
+      by: 'opponent',
+      scored: true,
+    })
+    expect(store.takeEarlyMessages()).toEqual([])
+  })
 })
