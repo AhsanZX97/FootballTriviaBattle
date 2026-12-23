@@ -10,6 +10,7 @@ import { isUnlocked, levelFocus, levelProgress } from '../../game/levels/progres
 import { unlockAt } from '../../game/levels/rewards'
 import { authStore } from '../auth/store'
 import { levelStore } from '../levels/store'
+import { levelUnlockStore } from '../levels/unlockStore'
 import { PrizeBadge } from '../levels/PrizeBadge'
 import { DailyChallengeCard } from '../challenges/components/DailyChallengeCard'
 import { prizeArt } from '../levels/prizeArt'
@@ -23,15 +24,18 @@ type Props = {
   onPlayNow?: () => void
   /** Opens a level's card grid. */
   onOpenLevel?: (level: number) => void
+  /** A locked level was tapped: offers to unlock it. */
+  onLockedLevel?: (level: number) => void
   /** Opens the shop popup (skins, balls, goal sounds). */
   onShop?: () => void
 }
 
-export function IntroScreen({ onPlayNow, onOpenLevel, onShop }: Props) {
+export function IntroScreen({ onPlayNow, onOpenLevel, onLockedLevel, onShop }: Props) {
   const t = useT()
   useBottomBanner(true) // ad banner sits under the menu for as long as it's open
   const auth = useSyncExternalStore(authStore.subscribe, authStore.getState)
   const levels = useSyncExternalStore(levelStore.subscribe, levelStore.getState)
+  const unlocks = useSyncExternalStore(levelUnlockStore.subscribe, levelUnlockStore.getState)
   const signedIn = auth.status === 'signedIn'
   const dev = useDevMode()
   const [showAll, setShowAll] = useState(false)
@@ -70,14 +74,16 @@ export function IntroScreen({ onPlayNow, onOpenLevel, onShop }: Props) {
           {featured.map((def) => {
             const { solved, total } = levelProgress(def, levels.solved)
             const claimed = levels.prizes.includes(def.level)
-            const open = dev || isUnlocked(def.level, levels.solved)
+            const open = dev || isUnlocked(def.level, levels.solved, unlocks.owned)
             if (!open) {
+              const price = unlocks.prices[def.level]
               return (
-                <div
+                <button
                   key={def.level}
+                  type="button"
                   className="pixel-card pixel-card--locked"
-                  role="group"
                   aria-label={`Level ${def.level}, locked`}
+                  onClick={() => onLockedLevel?.(def.level)}
                 >
                   <span className="pixel-card__plate" aria-hidden>
                     <span className="pixel-card__plate-label">LV</span>
@@ -85,10 +91,12 @@ export function IntroScreen({ onPlayNow, onOpenLevel, onShop }: Props) {
                   </span>
                   <span className="pixel-card__text">
                     <span className="pixel-card__title">{def.title}</span>
-                    <span className="pixel-card__sub">NEEDS {unlockAt(def.level)} SOLVED</span>
+                    <span className="pixel-card__sub">
+                      {`NEEDS ${unlockAt(def.level)} SOLVED${price ? ` OR ${price}` : ''}`}
+                    </span>
                   </span>
                   <PrizeBadge prize={def.prize} claimed={false} decorative />
-                </div>
+                </button>
               )
             }
             const prize = `Prize: ${prizeArt(def.prize).name}${claimed ? ', claimed' : ''}`

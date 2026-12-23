@@ -65,6 +65,8 @@ export type AnalyticsEvent =
   | { name: 'rewarded_ad_watched'; props: Record<string, never> }
   /** Remove Ads bought. Restores on a reinstall don't fire this. */
   | { name: 'remove_ads_purchased'; props: Record<string, never> }
+  /** A locked level opened with real money. Restores don't fire this. */
+  | { name: 'level_unlock_purchased'; props: { level: number } }
   /**
    * On-device progress banked into an account at sign-in. `granted` is what
    * actually landed after the server's lifetime cap, so a population of these

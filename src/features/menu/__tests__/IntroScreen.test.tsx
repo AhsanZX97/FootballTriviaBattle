@@ -72,7 +72,8 @@ describe('IntroScreen', () => {
     expect(screen.getByRole('button', { name: /^level 1,/i })).toBeDefined()
     expect(screen.getByRole('button', { name: /shop/i })).toBeDefined()
     expect(screen.getByRole('button', { name: 'ALL LEVELS' })).toBeDefined()
-    expect(screen.getAllByRole('button')).toHaveLength(4)
+    expect(screen.getByRole('button', { name: 'Level 2, locked' })).toBeDefined()
+    expect(screen.getAllByRole('button')).toHaveLength(5)
     expect(screen.queryByRole('button', { name: /cpu/i })).toBeNull()
   })
 
@@ -106,22 +107,21 @@ describe('IntroScreen', () => {
 
   it('teases only the next level, locked, with the solve count it needs', () => {
     render(<IntroScreen />)
-    const locked = screen.getByRole('group', { name: 'Level 2, locked' })
+    const locked = screen.getByRole('button', { name: 'Level 2, locked' })
     expect(screen.getByText('ACADEMY')).toBeDefined()
     expect(screen.getByText('NEEDS 18 SOLVED')).toBeDefined()
     expect(locked.querySelector('img')?.getAttribute('src')).toMatch(/chest-closed/)
-    expect(screen.queryByRole('button', { name: /level 2/i })).toBeNull()
-    expect(screen.getAllByRole('group', { name: /locked/i })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: /locked/i })).toHaveLength(1)
     expect(screen.queryByText('NEEDS 36 SOLVED')).toBeNull()
   })
 
   it('reveals the whole ladder from ALL LEVELS, and folds it back', () => {
     render(<IntroScreen />)
     fireEvent.click(screen.getByRole('button', { name: 'ALL LEVELS' }))
-    expect(screen.getAllByRole('group', { name: /locked/i })).toHaveLength(LEVELS.length - 1)
+    expect(screen.getAllByRole('button', { name: /locked/i })).toHaveLength(LEVELS.length - 1)
     expect(screen.getByText('NEEDS 36 SOLVED')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: 'SHOW LESS' }))
-    expect(screen.getAllByRole('group', { name: /locked/i })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: /locked/i })).toHaveLength(1)
   })
 
   it('moves the spotlight to Level 2 once Level 1 is complete, chest and all', () => {
@@ -136,7 +136,7 @@ describe('IntroScreen', () => {
     expect(row.querySelector('img')?.getAttribute('src')).toMatch(/chest-closed/)
     fireEvent.click(row)
     expect(onOpenLevel).toHaveBeenCalledWith(2)
-    expect(screen.getByRole('group', { name: 'Level 3, locked' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Level 3, locked' })).toBeDefined()
     expect(screen.queryByRole('button', { name: /^level 1,/i })).toBeNull()
   })
 

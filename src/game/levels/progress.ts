@@ -27,9 +27,10 @@ export function totalSolved(solved: SolvedMap): number {
   return Object.keys(solved).length
 }
 
-/** Level 1 is open immediately; later levels open on the total solved count. */
-export function isUnlocked(level: number, solved: SolvedMap): boolean {
-  return totalSolved(solved) >= unlockAt(level)
+/** Level 1 is open immediately; later levels open on the total solved count, or
+ * by being bought. */
+export function isUnlocked(level: number, solved: SolvedMap, bought: readonly number[] = []): boolean {
+  return totalSolved(solved) >= unlockAt(level) || bought.includes(level)
 }
 
 /** The next unsolved card after this one, in the level's list order. */

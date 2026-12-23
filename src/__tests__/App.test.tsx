@@ -20,6 +20,8 @@ vi.mock('../services/billing', async (original) => ({
   ...(await original<typeof import('../services/billing')>()),
   ownsRemoveAds: async () => false,
   fetchPrices: async () => ({}),
+  ownedLevelUnlocks: async () => [],
+  fetchLevelUnlockPrices: async () => ({}),
 }))
 vi.mock('@capacitor-community/keep-awake', () => ({
   KeepAwake: { keepAwake: async () => {}, allowSleep: async () => {} },

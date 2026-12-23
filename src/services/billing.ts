@@ -21,6 +21,13 @@ function billing() {
  * Play remembering it is what makes it permanent. */
 export const REMOVE_ADS_PRODUCT_ID = 'remove_ads'
 
+/** One permanent product per level (`level_unlock_2`, `level_unlock_3`, ...),
+ * each created in the Play Console. Separate products so that Play itself
+ * remembers which levels were bought, with no account needed. */
+const LEVEL_UNLOCK_PREFIX = 'level_unlock_'
+export const levelUnlockProductId = (level: number): string => `${LEVEL_UNLOCK_PREFIX}${level}`
+const isLevelUnlock = (productId: string): boolean => /^level_unlock_\d+$/.test(productId)
+
 // The Android plugin keeps a single billing connection and every call starts
 // by tearing down the last one, so two overlapping calls cancel each other.
 // Its own connection retries take up to 11s; past this, no answer is coming.
@@ -134,17 +141,19 @@ export async function purchasePack(productId: string): Promise<PurchaseAttempt> 
   }
 }
 
-export type RemoveAdsPurchase = 'ok' | 'cancelled' | 'pending' | 'unavailable'
+/** How a permanent (never consumed) purchase ended. */
+export type PermanentPurchase = 'ok' | 'cancelled' | 'pending' | 'unavailable'
+export type RemoveAdsPurchase = PermanentPurchase
 
-/** Run the Play purchase sheet for Remove Ads. Acknowledged on the spot: there
- * is nothing for our server to credit, so nothing to wait for. */
-export async function purchaseRemoveAds(): Promise<RemoveAdsPurchase> {
+/** Run the Play purchase sheet for a product the player keeps. Acknowledged on
+ * the spot: there is nothing for our server to credit, so nothing to wait for. */
+async function purchasePermanent(productId: string): Promise<PermanentPurchase> {
   if (!isNative) return 'unavailable'
   try {
     const { NativePurchases, PURCHASE_TYPE } = await billing()
     await serial(() =>
       NativePurchases.purchaseProduct({
-        productIdentifier: REMOVE_ADS_PRODUCT_ID,
+        productIdentifier: productId,
         productType: PURCHASE_TYPE.INAPP,
         isConsumable: false,
         autoAcknowledgePurchases: true,
@@ -157,35 +166,60 @@ export async function purchaseRemoveAds(): Promise<RemoveAdsPurchase> {
 }
 
 /**
- * Whether Play holds a completed Remove Ads purchase for this Google account.
+ * Which matching products Play holds a completed purchase of, for this Google
+ * account.
  *
- * False also means "couldn't find out": the plugin reports a failed query as an
- * empty list. Don't revoke anything on a false alone.
+ * Empty also means "couldn't find out": the plugin reports a failed query as an
+ * empty list. Don't revoke anything on an empty answer alone.
  */
-export async function ownsRemoveAds(): Promise<boolean> {
-  if (!isNative) return false
+async function ownedProducts(matches: (productId: string) => boolean): Promise<string[]> {
+  if (!isNative) return []
   try {
     const { NativePurchases, PURCHASE_TYPE } = await billing()
     const { purchases } = await serialQuery(() =>
       NativePurchases.getPurchases({ productType: PURCHASE_TYPE.INAPP }),
     )
     // "1" is PURCHASED; a pending payment is listed too, under another state.
-    const held = purchases.find(
-      (p) => p.productIdentifier === REMOVE_ADS_PRODUCT_ID && p.purchaseState === '1',
-    )
-    if (!held) return false
-    const { purchaseToken } = held
-    if (!held.isAcknowledged && purchaseToken) {
+    const held = purchases.filter((p) => matches(p.productIdentifier) && p.purchaseState === '1')
+    for (const { isAcknowledged, purchaseToken } of held) {
+      if (isAcknowledged || !purchaseToken) continue
       // Google refunds anything left unacknowledged for 3 days. A failure here
       // is retried on the next check.
       await serialQuery(() => NativePurchases.acknowledgePurchase({ purchaseToken })).catch((err) =>
         console.error('[billing] acknowledge failed', err),
       )
     }
-    return true
+    return held.map((p) => p.productIdentifier)
   } catch {
-    return false
+    return []
   }
+}
+
+export const purchaseRemoveAds = (): Promise<RemoveAdsPurchase> => purchasePermanent(REMOVE_ADS_PRODUCT_ID)
+
+/** False also means "couldn't find out"; see `ownedProducts`. */
+export async function ownsRemoveAds(): Promise<boolean> {
+  return (await ownedProducts((id) => id === REMOVE_ADS_PRODUCT_ID)).length > 0
+}
+
+export const purchaseLevelUnlock = (level: number): Promise<PermanentPurchase> =>
+  purchasePermanent(levelUnlockProductId(level))
+
+/** Levels bought on this Google account. Empty also means "couldn't find out". */
+export async function ownedLevelUnlocks(): Promise<number[]> {
+  const ids = await ownedProducts(isLevelUnlock)
+  return ids.map((id) => Number(id.slice(LEVEL_UNLOCK_PREFIX.length)))
+}
+
+/** Play's localized price for each level it can sell, keyed by level. */
+export async function fetchLevelUnlockPrices(levels: number[]): Promise<Record<number, string>> {
+  const prices = await fetchPrices(levels.map(levelUnlockProductId))
+  return Object.fromEntries(
+    levels.flatMap((level) => {
+      const price = prices[levelUnlockProductId(level)]
+      return price ? [[level, price]] : []
+    }),
+  )
 }
 
 /**
@@ -231,7 +265,7 @@ export async function listUnconsumed(): Promise<PendingPurchase[]> {
     )
     return purchases
       // Owned for good, not owed: consuming it would take it off the player.
-      .filter((p) => p.productIdentifier !== REMOVE_ADS_PRODUCT_ID)
+      .filter((p) => p.productIdentifier !== REMOVE_ADS_PRODUCT_ID && !isLevelUnlock(p.productIdentifier))
       .filter((p): p is typeof p & { purchaseToken: string } => Boolean(p.purchaseToken))
       .map((p) => ({ productId: p.productIdentifier, purchaseToken: p.purchaseToken }))
   } catch (err) {

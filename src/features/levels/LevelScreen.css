@@ -104,10 +104,16 @@
   height: 64px;
 }
 
-/* Not tappable yet: flat grey instead of the yellow key. */
+/* Locked: grey instead of the yellow key. Tapping it offers the unlock. */
 .pixel-card--locked {
   background: #8a8f86;
   color: #1c1f1a;
+}
+
+@media (hover: hover) {
+  button.pixel-card--locked:hover {
+    background: #a0a59b;
+  }
 }
 
 .pixel-card--locked .pixel-card__sub {
@@ -165,6 +171,13 @@
 
 .level-prize-popup__actions .pixel-card {
   min-height: 56px;
+}
+
+.level-unlock__error {
+  margin: 0;
+  font-size: 9px;
+  line-height: 1.6;
+  color: #ff8a80;
 }
 
 /* --- card grid --- */

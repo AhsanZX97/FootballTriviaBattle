@@ -8,6 +8,8 @@ import { LobbyScreen } from './features/lobby/LobbyScreen'
 import { lobbyStore } from './features/lobby/store'
 import { LevelScreen } from './features/levels/LevelScreen'
 import { LevelQuestion } from './features/levels/LevelQuestion'
+import { LevelUnlockPopup } from './features/levels/LevelUnlockPopup'
+import { levelUnlockStore } from './features/levels/unlockStore'
 import { AuthScreen } from './features/auth/AuthScreen'
 import { authStore } from './features/auth/store'
 import { presenceStore } from './features/friends/presenceStore'
@@ -50,6 +52,8 @@ function App() {
   // The level grid being browsed, and the card opened from it.
   const [level, setLevel] = useState(1)
   const [levelQuestionId, setLevelQuestionId] = useState<string | null>(null)
+  // The locked level being offered for sale, opened from the home ladder.
+  const [lockedLevel, setLockedLevel] = useState<number | null>(null)
   // Friends picker opened from the lobby's FRIENDLY MATCH button. App owns it so
   // the lobby screen stays free of the friends/presence module graph.
   const [friendsPickerOpen, setFriendsPickerOpen] = useState(false)
@@ -84,6 +88,7 @@ function App() {
     !shopOpen &&
     !settingsOpen &&
     !getCoinsOpen &&
+    lockedLevel === null &&
     !challengeMatch
 
   // theme plays over the menus, stops for the match, resumes on the way back
@@ -125,8 +130,11 @@ function App() {
     }
     // the lobby-only friends picker shouldn't survive a screen change
     if (screen !== 'lobby') setFriendsPickerOpen(false)
-    // nor should the intro-only shop
-    if (screen !== 'intro') setShopOpen(false)
+    // nor should the intro-only shop and level unlock offer
+    if (screen !== 'intro') {
+      setShopOpen(false)
+      setLockedLevel(null)
+    }
   }, [screen])
 
   // Android hardware back button (native only). Registered once; a ref feeds it
@@ -140,6 +148,10 @@ function App() {
   useEffect(() => {
     shopOpenRef.current = shopOpen
   }, [shopOpen])
+  const lockedLevelRef = useRef(lockedLevel)
+  useEffect(() => {
+    lockedLevelRef.current = lockedLevel
+  }, [lockedLevel])
   const getCoinsOpenRef = useRef(getCoinsOpen)
   useEffect(() => {
     getCoinsOpenRef.current = getCoinsOpen
@@ -167,9 +179,10 @@ function App() {
     if (auth.status === 'signedIn') void coinsStore.recoverPurchases()
   }, [auth.status])
 
-  // Restores Remove Ads on a fresh install, and notices a refund.
+  // Restores Remove Ads and bought levels on a fresh install, and notices a refund.
   useEffect(() => {
     void removeAdsStore.refresh()
+    void levelUnlockStore.refresh()
   }, [])
   useEffect(() => {
     if (!isNative) return
@@ -182,6 +195,7 @@ function App() {
         // should dismiss it before it navigates anywhere.
         if (s !== 'match' && getCoinsOpenRef.current) setGetCoinsOpen(false)
         else if (s !== 'match' && settingsOpenRef.current) setSettingsOpen(false)
+        else if (s === 'intro' && lockedLevelRef.current !== null) setLockedLevel(null)
         else if (s === 'intro' && shopOpenRef.current) setShopOpen(false)
         else if (s === 'intro') void CapApp.exitApp()
         else if (s === 'levelQuestion') setScreen('level')
@@ -273,6 +287,7 @@ function App() {
           setLevel(n)
           setScreen('level')
         }}
+        onLockedLevel={setLockedLevel}
         onShop={() => setShopOpen(true)}
       />
     )
@@ -298,6 +313,16 @@ function App() {
       )}
       {shopOpen && screen === 'intro' && (
         <ShopPopup onClose={() => setShopOpen(false)} onGetCoins={() => setGetCoinsOpen(true)} />
+      )}
+      {lockedLevel !== null && screen === 'intro' && (
+        <LevelUnlockPopup
+          level={lockedLevel}
+          onClose={() => setLockedLevel(null)}
+          onUnlocked={() => {
+            setLevel(lockedLevel)
+            setScreen('level')
+          }}
+        />
       )}
       {settingsOpen && screen !== 'match' && (
         <SettingsPopup
