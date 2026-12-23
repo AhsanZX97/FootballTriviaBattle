@@ -87,6 +87,7 @@ function fakeLocalMatch() {
     opponent: { name: 'LOCAL BOT 01', skill: 0.6, gkSkin: 'gk_green_wall' },
     youGoFirst: true,
     questions: [],
+    kicksPerSide: 3,
   }))
   return { create, socket, isClosed: () => closed.value }
 }
@@ -166,6 +167,18 @@ describe('quickMatch', () => {
       opponentName: 'Bob',
       youGoFirst: true,
     })
+  })
+
+  it('takes the match length from the server, or five from one too old to say', async () => {
+    const matched = { type: 'matched' as const, opponentName: 'Bob', youGoFirst: true, questions: [] }
+    for (const [extra, expected] of [[{ kicksPerSide: 3 }, 3], [{}, 5]] as const) {
+      const fake = createFakeSocket()
+      const store = createLobbyStore(() => fake.socket)
+      store.setName('Alice')
+      await store.quickMatch()
+      fake.emit({ ...matched, ...extra })
+      expect(store.getState().kicksPerSide).toBe(expected)
+    }
   })
 
   it("keeps the opponent's keeper skin from matched", async () => {

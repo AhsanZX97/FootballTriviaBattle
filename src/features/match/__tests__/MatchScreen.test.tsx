@@ -61,6 +61,7 @@ function startMatch(overrides: { youGoFirst?: boolean; questions?: Question[] } 
     opponentGkSkin: null,
     youGoFirst: overrides.youGoFirst ?? true,
     questions: overrides.questions ?? sample,
+    kicksPerSide: 3,
   })
   return {
     sent,
@@ -173,32 +174,39 @@ describe('MatchScreen', () => {
     expect(screen.getAllByRole('button')).toHaveLength(4)
   })
 
+  it('shows three kick slots per side', async () => {
+    startMatch()
+    await mount()
+    expect(screen.getByLabelText('user kicks').children).toHaveLength(3)
+    expect(screen.getByLabelText('cpu kicks').children).toHaveLength(3)
+  })
+
   it('shows WIN and the final score when the match is won', async () => {
     const match = startMatch()
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       match.emit({ type: 'kickResolved', by: 'you', scored: true })
       match.emit({ type: 'kickResolved', by: 'opponent', scored: false })
     }
     await mount()
     expect(screen.getByText(/you win/i)).toBeDefined()
-    expect(screen.getByText('5 – 0')).toBeDefined()
+    expect(screen.getByText('3 – 0')).toBeDefined()
     expect(screen.getByRole('button', { name: /rematch/i })).toBeDefined()
   })
 
   it('shows LOSE when the opponent wins', async () => {
     const match = startMatch()
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       match.emit({ type: 'kickResolved', by: 'you', scored: false })
       match.emit({ type: 'kickResolved', by: 'opponent', scored: true })
     }
     await mount()
     expect(screen.getByText(/you lose/i)).toBeDefined()
-    expect(screen.getByText('0 – 5')).toBeDefined()
+    expect(screen.getByText('0 – 3')).toBeDefined()
   })
 
   it('leaves the match and goes to the main menu from the result screen', async () => {
     const match = startMatch()
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       match.emit({ type: 'kickResolved', by: 'you', scored: true })
       match.emit({ type: 'kickResolved', by: 'opponent', scored: false })
     }
@@ -226,7 +234,7 @@ describe('MatchScreen', () => {
     const auth = { ...authStore.getState(), status: 'signedOut' as const }
     const spy = vi.spyOn(authStore, 'getState').mockReturnValue(auth)
     const finished = startMatch()
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       finished.emit({ type: 'kickResolved', by: 'you', scored: false })
       finished.emit({ type: 'kickResolved', by: 'opponent', scored: true })
     }

@@ -1,5 +1,5 @@
 import type { ShootoutState } from '../types/match'
-import { applyAnswer, createInitialState, isMatchOver } from './shootout'
+import { applyAnswer, createInitialState, isMatchOver, KICKS_PER_SIDE } from './shootout'
 
 /** Slot 'a' always kicks first (maps onto the shootout engine's 'user'/'shoot' side). */
 export type PlayerSlot = 'a' | 'b'
@@ -29,9 +29,14 @@ function toEngineCorrect(state: ShootoutState, scored: boolean): boolean {
   return state.stage === 'shoot' ? scored : !scored
 }
 
-export function createRoom(playerX: RoomPlayer, playerY: RoomPlayer, xGoesFirst: boolean): Room {
+export function createRoom(
+  playerX: RoomPlayer,
+  playerY: RoomPlayer,
+  xGoesFirst: boolean,
+  kicksPerSide: number = KICKS_PER_SIDE,
+): Room {
   const players = xGoesFirst ? { a: playerX, b: playerY } : { a: playerY, b: playerX }
-  return { players, shootout: createInitialState(), rematchVotes: new Set() }
+  return { players, shootout: createInitialState(kicksPerSide), rematchVotes: new Set() }
 }
 
 /** Resolve the active player's kick. No-op past match end or from the wrong slot. */
@@ -65,7 +70,11 @@ export function voteRematch(
   }
   const players = coinFlip() ? { a: room.players.b, b: room.players.a } : room.players
   return {
-    room: { players, shootout: createInitialState(), rematchVotes: new Set() },
+    room: {
+      players,
+      shootout: createInitialState(room.shootout.kicksPerSide),
+      rematchVotes: new Set(),
+    },
     outcome: 'ready',
   }
 }

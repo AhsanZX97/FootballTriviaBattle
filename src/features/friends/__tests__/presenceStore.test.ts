@@ -181,13 +181,16 @@ describe('presence store', () => {
       opponentGkSkin: 'gk_coral_guard',
       youGoFirst: true,
       questions: [] as Question[],
+      kicksPerSide: 3,
     })
-    expect(handler.mock.calls[0]![0]).toMatchObject({ opponentGkSkin: 'gk_coral_guard' })
+    expect(handler.mock.calls[0]![0]).toMatchObject({ opponentGkSkin: 'gk_coral_guard', kicksPerSide: 3 })
 
     // reconnect and match again without a skin — must land as null, not undefined
     await store.connect()
     fake.emit(matched('Bob'))
     expect(handler.mock.calls[1]![0].opponentGkSkin).toBeNull()
+    // no kicksPerSide either: a server too old to say plays five
+    expect(handler.mock.calls[1]![0].kicksPerSide).toBe(5)
   })
 
   it('notifyFriends sends the userIds to the server', async () => {

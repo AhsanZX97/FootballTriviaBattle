@@ -110,6 +110,14 @@ describe('settleMatch — early forfeits', () => {
     )
   })
 
+  it('puts halfway at five kicks in a legacy five-a-side match', () => {
+    const level = { a: 1, b: 1 }
+    expect(settleMatch('won', bothAuthed, 'forfeitB', 4, level, 5)).toEqual([])
+    expect(settleMatch('won', bothAuthed, 'forfeitB', 5, level, 5)).toEqual(
+      expect.arrayContaining([{ userId: 'user-a', amount: 3 }]),
+    )
+  })
+
   it('never gates a completed match on kick count', () => {
     // A completed match that somehow ended in few kicks still settles normally.
     expect(settleMatch('won', bothAuthed, 'completed', 0, TIED)).toEqual(

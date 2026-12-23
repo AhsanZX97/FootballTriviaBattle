@@ -7,6 +7,7 @@ import { holdMessages } from '../../services/multiplayer/holdMessages'
 import { createLocalMatch, type LocalMatch } from '../../services/multiplayer/localSocket'
 import { questionsFromMatchPayload } from '../../services/trivia/bank/localised'
 import { i18nStore } from '../../services/i18n/store'
+import { KICKS_PER_SIDE, LEGACY_KICKS_PER_SIDE } from '../../game/shootout'
 import { authStore } from '../auth/store'
 import { randomName } from './randomName'
 import { analytics } from '../../services/analytics'
@@ -38,6 +39,8 @@ export interface MatchReadySession {
   opponentGkSkin: string | null
   youGoFirst: boolean
   questions: Question[]
+  /** Kicks each side gets before sudden death, as agreed with the server. */
+  kicksPerSide: number
   /** Drains what the socket received during the countdown, before the match
    * was listening (see holdMessages). */
   takeEarlyMessages?: () => ServerMessage[]
@@ -51,6 +54,7 @@ export interface LobbyState {
   opponentGkSkin: string | null
   youGoFirst: boolean | null
   questions: Question[]
+  kicksPerSide: number
 }
 
 type Listener = () => void
@@ -72,6 +76,7 @@ const initialState = (): LobbyState => ({
   opponentGkSkin: null,
   youGoFirst: null,
   questions: [],
+  kicksPerSide: KICKS_PER_SIDE,
 })
 
 /** Exported for tests, which inject a fake socket; the app uses the `lobbyStore` singleton. */
@@ -155,6 +160,7 @@ export function createLobbyStore(connectFn: ConnectFn = connectWithAuth, deps: L
       opponentGkSkin: match.opponent.gkSkin,
       youGoFirst: match.youGoFirst,
       questions: match.questions,
+      kicksPerSide: match.kicksPerSide,
     })
   }
 
@@ -225,6 +231,7 @@ export function createLobbyStore(connectFn: ConnectFn = connectWithAuth, deps: L
             opponentGkSkin: message.opponentGkSkin ?? null,
             youGoFirst: message.youGoFirst,
             questions: questionsFromMatchPayload(message, i18nStore.getLocale()),
+            kicksPerSide: message.kicksPerSide ?? LEGACY_KICKS_PER_SIDE,
           })
           return
         }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { KICKS_PER_SIDE, LEGACY_KICKS_PER_SIDE } from '../../src/game/shootout'
 import { activeSlot, applyKick, createRoom, forfeit, voteRematch } from '../room'
 
 const playerA = { id: 'a', name: 'Alice' }
@@ -38,7 +39,7 @@ describe('applyKick', () => {
 
   it('is a no-op once the match is over', () => {
     let room = createRoom(playerA, playerB, true)
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < KICKS_PER_SIDE; i++) {
       room = applyKick(room, 'a', true)
       room = applyKick(room, 'b', false)
     }
@@ -57,7 +58,7 @@ describe('forfeit', () => {
 
   it('is a no-op once the match is already over', () => {
     let room = createRoom(playerA, playerB, true)
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < KICKS_PER_SIDE; i++) {
       room = applyKick(room, 'a', true)
       room = applyKick(room, 'b', false)
     }
@@ -69,7 +70,7 @@ describe('forfeit', () => {
 describe('voteRematch', () => {
   const finishedRoom = () => {
     let room = createRoom(playerA, playerB, true)
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < KICKS_PER_SIDE; i++) {
       room = applyKick(room, 'a', true)
       room = applyKick(room, 'b', false)
     }
@@ -89,6 +90,17 @@ describe('voteRematch', () => {
     expect(result.room.shootout.status).toBe('playing')
     expect(result.room.shootout.userScore).toBe(0)
     expect(result.room.rematchVotes.size).toBe(0)
+  })
+
+  it('keeps the match length across a rematch', () => {
+    let room = createRoom(playerA, playerB, true, LEGACY_KICKS_PER_SIDE)
+    for (let i = 0; i < LEGACY_KICKS_PER_SIDE; i++) {
+      room = applyKick(room, 'a', true)
+      room = applyKick(room, 'b', false)
+    }
+    room = voteRematch(room, 'a').room
+    room = voteRematch(room, 'b', () => false).room
+    expect(room.shootout.kicksPerSide).toBe(LEGACY_KICKS_PER_SIDE)
   })
 
   it('keeps slot assignment when the coin flip says no swap', () => {

@@ -112,23 +112,23 @@ describe('createLocalMatch', () => {
   })
 
   it('plays a full match through to a result without stalling', async () => {
-    // fallback 0.9 vs skill 0.5: the bot misses every kick, so I win 5-0.
+    // fallback 0.9 vs skill 0.5: the bot misses every kick, so I win 3-0.
     const match = await localMatch({ rolls: YOU_FIRST, fallback: 0.9 })
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       match.socket.send({ type: 'kickResult', scored: true })
       match.clock.advance(10_000)
     }
     const mine = match.seen.filter((m) => m.type === 'kickResolved' && m.by === 'you')
     const theirs = match.seen.filter((m) => m.type === 'kickResolved' && m.by === 'opponent')
-    expect(mine).toHaveLength(5)
-    expect(theirs).toHaveLength(5)
+    expect(mine).toHaveLength(3)
+    expect(theirs).toHaveLength(3)
     // match over: nothing left ticking
     expect(match.clock.pendingCount()).toBe(0)
   })
 
   it('acknowledges a rematch vote and the bot always accepts', async () => {
     const match = await localMatch({ rolls: YOU_FIRST, fallback: 0.9 })
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       match.socket.send({ type: 'kickResult', scored: true })
       match.clock.advance(10_000)
     }
@@ -171,7 +171,7 @@ describe('createLocalMatch', () => {
 
   it('never awards coins — that is the server\'s to give', async () => {
     const match = await localMatch({ rolls: YOU_FIRST, fallback: 0.9 })
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       match.socket.send({ type: 'kickResult', scored: true })
       match.clock.advance(10_000)
     }
@@ -183,7 +183,7 @@ describe('createLocalMatch', () => {
     // makes the rematch coin flip swap the slots.
     const match = await localMatch({ rolls: [0, 0.9, 0.1], fallback: 0.4 })
     expect(match.youGoFirst).toBe(true)
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       match.socket.send({ type: 'kickResult', scored: false })
       match.clock.advance(10_000)
     }

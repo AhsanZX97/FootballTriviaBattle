@@ -57,6 +57,7 @@ export interface LocalMatch {
   opponent: BotProfile
   youGoFirst: boolean
   questions: Question[]
+  kicksPerSide: number
 }
 
 /**
@@ -176,5 +177,5 @@ export async function createLocalMatch(deps: LocalMatchDeps = {}): Promise<Local
   // screen won't be listening until the lobby's countdown finishes.
   takeBotTurnIfDue(OPENING_KICK_DELAY_MS)
 
-  return { socket, opponent, youGoFirst, questions }
+  return { socket, opponent, youGoFirst, questions, kicksPerSide: room.shootout.kicksPerSide }
 }

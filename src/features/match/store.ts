@@ -175,7 +175,10 @@ function createMatchStore() {
           phase: 'rematchStarting',
           questions: questionsFromMatchPayload(message, i18nStore.getLocale()),
           questionIndex: 0,
-          shootout: { ...createInitialState(), stage: message.youGoFirst ? 'shoot' : 'keep' },
+          shootout: {
+            ...createInitialState(state.shootout.kicksPerSide),
+            stage: message.youGoFirst ? 'shoot' : 'keep',
+          },
           rematchVotes: 0,
           rematchIVoted: false,
           lastKickBy: null,
@@ -219,7 +222,10 @@ function createMatchStore() {
       questions: session.questions,
       opponentName: session.opponentName,
       opponentGkSkin: session.opponentGkSkin,
-      shootout: { ...createInitialState(), stage: session.youGoFirst ? 'shoot' : 'keep' },
+      shootout: {
+        ...createInitialState(session.kicksPerSide),
+        stage: session.youGoFirst ? 'shoot' : 'keep',
+      },
     })
     analytics.track('match_start', { mode: '1v1' })
     // Listen only once the fresh state is in place: held messages replay right

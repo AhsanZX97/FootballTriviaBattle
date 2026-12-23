@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { ShootoutState } from '../../types/match'
-import { applyAnswer, createInitialState, getResult, isMatchOver, nextStage } from '../shootout'
+import {
+  applyAnswer,
+  createInitialState,
+  getResult,
+  isMatchOver,
+  LEGACY_KICKS_PER_SIDE,
+  nextStage,
+} from '../shootout'
 
 const play = (answers: boolean[]): ShootoutState =>
   answers.reduce<ShootoutState>((s, a) => applyAnswer(s, a), createInitialState())
@@ -8,7 +15,14 @@ const play = (answers: boolean[]): ShootoutState =>
 describe('createInitialState', () => {
   it('starts level, with the user shooting first', () => {
     const s = createInitialState()
-    expect(s).toEqual({ userScore: 0, cpuScore: 0, stage: 'shoot', kicks: [], status: 'playing' })
+    expect(s).toEqual({
+      userScore: 0,
+      cpuScore: 0,
+      stage: 'shoot',
+      kicks: [],
+      status: 'playing',
+      kicksPerSide: 3,
+    })
   })
 })
 
@@ -34,45 +48,53 @@ describe('applyAnswer', () => {
   })
 
   it('wins the match after the standard phase when the user leads', () => {
-    const s = play(Array(10).fill(true)) // every shot scored, every shot saved
+    const s = play(Array(6).fill(true)) // every shot scored, every shot saved
     expect(s.status).toBe('won')
-    expect(s.userScore).toBe(5)
+    expect(s.userScore).toBe(3)
     expect(s.cpuScore).toBe(0)
     expect(isMatchOver(s)).toBe(true)
   })
 
-  it('goes to sudden death when level after five kicks each', () => {
-    const s = play([true, false, true, false, true, false, true, false, true, false])
-    expect(s.userScore).toBe(5)
-    expect(s.cpuScore).toBe(5)
+  it('goes to sudden death when level after three kicks each', () => {
+    const s = play([true, false, true, false, true, false])
+    expect(s.userScore).toBe(3)
+    expect(s.cpuScore).toBe(3)
     expect(s.status).toBe('playing') // not over: sudden death
-    expect(s.kicks).toHaveLength(10)
+    expect(s.kicks).toHaveLength(6)
   })
 
   it('wins in sudden death when the user leads after a full round', () => {
-    const tie = [true, false, true, false, true, false, true, false, true, false]
+    const tie = [true, false, true, false, true, false]
     const s = play([...tie, true, true]) // user scores, then saves
     expect(s.status).toBe('won')
-    expect(s.userScore).toBe(6)
-    expect(s.cpuScore).toBe(5)
+    expect(s.userScore).toBe(4)
+    expect(s.cpuScore).toBe(3)
   })
 
   it('does not end sudden death mid-round (user shoots, CPU yet to kick)', () => {
-    const tie = [true, false, true, false, true, false, true, false, true, false]
+    const tie = [true, false, true, false, true, false]
     const s = play([...tie, true]) // only the user has kicked in this SD round
     expect(s.status).toBe('playing')
   })
 
   it('loses in sudden death when the user trails after a full round', () => {
-    const tie = [true, false, true, false, true, false, true, false, true, false]
+    const tie = [true, false, true, false, true, false]
     const s = play([...tie, false, false]) // miss, then concede
     expect(s.status).toBe('lost')
-    expect(s.userScore).toBe(5)
-    expect(s.cpuScore).toBe(6)
+    expect(s.userScore).toBe(3)
+    expect(s.cpuScore).toBe(4)
+  })
+
+  it('still plays five kicks each when the match was created that long', () => {
+    let s = createInitialState(LEGACY_KICKS_PER_SIDE)
+    for (let i = 0; i < 6; i++) s = applyAnswer(s, true)
+    expect(s.status).toBe('playing')
+    for (let i = 0; i < 4; i++) s = applyAnswer(s, true)
+    expect(s.status).toBe('won')
   })
 
   it('is a no-op once the match is over', () => {
-    const won = play(Array(10).fill(true))
+    const won = play(Array(6).fill(true))
     expect(applyAnswer(won, false)).toBe(won)
   })
 })
@@ -83,8 +105,8 @@ describe('getResult', () => {
   })
 
   it('reports a completed win with its scores', () => {
-    const s = play(Array(10).fill(true))
-    expect(getResult(s)).toEqual({ outcome: 'win', userScore: 5, cpuScore: 0 })
+    const s = play(Array(6).fill(true))
+    expect(getResult(s)).toEqual({ outcome: 'win', userScore: 3, cpuScore: 0 })
   })
 
   it('is a win when a forfeit sets status won on level scores', () => {

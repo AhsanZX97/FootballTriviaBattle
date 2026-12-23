@@ -9,7 +9,7 @@ import { activeSlot, applyKick, createRoom, forfeit, voteRematch } from './room'
 import type { PlayerSlot, Room } from './room'
 import { MAX_NAME_LENGTH } from '../src/types/multiplayer'
 import type { ClientMessage, ServerMessage } from '../src/types/multiplayer'
-import { isMatchOver } from '../src/game/shootout'
+import { isMatchOver, KICKS_PER_SIDE, LEGACY_KICKS_PER_SIDE } from '../src/game/shootout'
 import { bankForMatch, footballBank } from '../src/services/trivia/bank'
 import { sampleQuestions } from '../src/services/trivia/sampler'
 import { refsForQuestions } from '../src/services/trivia/bank/localised'
@@ -95,6 +95,9 @@ interface Connection {
   supportsPictures: boolean
   /** Client declared `?crests=1`: its bank has the `pt-` club-crest questions. */
   supportsCrests: boolean
+  /** Client declared `?kicks=1`: it follows `matched.kicksPerSide`. Builds
+   * without it always count to LEGACY_KICKS_PER_SIDE. */
+  supportsKickCount: boolean
   /** userIds this connection watches for online/offline pushes (their friends).
    * Null until the client sends 'watchPresence'. */
   presenceWatch: Set<string> | null
@@ -290,6 +293,7 @@ async function settleAndAward(entry: RoomEntry, reason: SettleReason) {
       reason,
       entry.room.shootout.kicks.length,
       { a: entry.room.shootout.userScore, b: entry.room.shootout.cpuScore },
+      entry.room.shootout.kicksPerSide,
     )
     console.log(
       `[awards] settling reason=${reason} status=${status}` +
@@ -310,7 +314,7 @@ async function settleAndAward(entry: RoomEntry, reason: SettleReason) {
   }
 }
 
-// Enough for 5 kicks each plus a long sudden death.
+// Enough for the longest standard phase (5 kicks each) plus a long sudden death.
 const QUESTIONS_PER_MATCH = 30
 
 // Both players must see the same questions, so the server draws one shared
@@ -379,7 +383,16 @@ function handleLeave(roomId: string, entry: RoomEntry, leaver: Connection) {
  * decides which of the two takes slot 'a' (kicks first).
  */
 function startMatch(x: Connection, y: Connection, xGoesFirst: boolean) {
-  const room = createRoom({ id: x.id, name: x.name }, { id: y.id, name: y.name }, xGoesFirst)
+  // Each client counts the kicks itself, so one that can't be told the length
+  // has to get the length it assumes.
+  const kicksPerSide =
+    x.supportsKickCount && y.supportsKickCount ? KICKS_PER_SIDE : LEGACY_KICKS_PER_SIDE
+  const room = createRoom(
+    { id: x.id, name: x.name },
+    { id: y.id, name: y.name },
+    xGoesFirst,
+    kicksPerSide,
+  )
   const roomConnections: Record<PlayerSlot, Connection> = {
     a: connectionsById.get(room.players.a.id)!,
     b: connectionsById.get(room.players.b.id)!,
@@ -394,6 +407,7 @@ function startMatch(x: Connection, y: Connection, xGoesFirst: boolean) {
     opponentName: roomConnections.b.name,
     opponentGkSkin: roomConnections.b.gkSkin ?? undefined,
     youGoFirst: true,
+    kicksPerSide,
     questions,
     questionRefs: refs,
   })
@@ -402,6 +416,7 @@ function startMatch(x: Connection, y: Connection, xGoesFirst: boolean) {
     opponentName: roomConnections.a.name,
     opponentGkSkin: roomConnections.a.gkSkin ?? undefined,
     youGoFirst: false,
+    kicksPerSide,
     questions,
     questionRefs: refs,
   })
@@ -543,6 +558,7 @@ function spawnBot(): Connection {
     // The bot just kicks; it never renders a question, so it never blocks them.
     supportsPictures: true,
     supportsCrests: true,
+    supportsKickCount: true,
     presenceWatch: null,
     isAlive: true,
   }
@@ -914,6 +930,7 @@ wss.on('connection', (ws, req) => {
     profileReady: Promise.resolve(),
     supportsPictures: new URL(req.url ?? '', 'http://localhost').searchParams.get('pictures') === '1',
     supportsCrests: new URL(req.url ?? '', 'http://localhost').searchParams.get('crests') === '1',
+    supportsKickCount: new URL(req.url ?? '', 'http://localhost').searchParams.get('kicks') === '1',
     presenceWatch: null,
     isAlive: true,
   }

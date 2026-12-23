@@ -64,6 +64,7 @@ function readySession(overrides: Partial<MatchReadySession> = {}, fake = createF
       opponentGkSkin: null,
       youGoFirst: true,
       questions: sample,
+      kicksPerSide: 3,
       ...overrides,
     },
     fake,
@@ -245,7 +246,7 @@ describe('matchStore 1v1 session', () => {
   it('resets for a rematch and waits on rematchStarting before resuming', () => {
     const { session, fake } = readySession()
     matchStore.start1v1(session)
-    for (let i = 0; i < 10; i++) fake.emit({ type: 'kickResolved', by: 'you', scored: true })
+    for (let i = 0; i < 6; i++) fake.emit({ type: 'kickResolved', by: 'you', scored: true })
     matchStore.voteRematch1v1()
 
     fake.emit({ type: 'rematchStart', youGoFirst: false, questions: sample })
@@ -259,6 +260,18 @@ describe('matchStore 1v1 session', () => {
 
     matchStore.finishRematchStart()
     expect(matchStore.getState().phase).toBe('active')
+  })
+
+  it('plays the length the session was matched at, rematches included', () => {
+    const { session, fake } = readySession({ kicksPerSide: 5 })
+    matchStore.start1v1(session)
+    for (let i = 0; i < 6; i++) fake.emit({ type: 'kickResolved', by: 'you', scored: true })
+    expect(matchStore.getState().shootout.status).toBe('playing')
+    for (let i = 0; i < 4; i++) fake.emit({ type: 'kickResolved', by: 'you', scored: true })
+    expect(matchStore.getState().shootout.status).toBe('won')
+
+    fake.emit({ type: 'rematchStart', youGoFirst: true, questions: sample })
+    expect(matchStore.getState().shootout.kicksPerSide).toBe(5)
   })
 
   it('marks the match abandoned (forfeit win) when the opponent disconnects mid-match', () => {
@@ -276,7 +289,7 @@ describe('matchStore 1v1 session', () => {
   it('flags opponentLeft without disturbing an already-finished match', () => {
     const { session, fake } = readySession()
     matchStore.start1v1(session)
-    for (let i = 0; i < 10; i++) fake.emit({ type: 'kickResolved', by: 'you', scored: true })
+    for (let i = 0; i < 6; i++) fake.emit({ type: 'kickResolved', by: 'you', scored: true })
     const before = matchStore.getState().shootout
 
     fake.emit({ type: 'opponentLeft' })

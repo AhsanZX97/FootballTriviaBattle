@@ -17,14 +17,6 @@ export const COMPLETED_LOSS_AMOUNT = 1
 export const FORFEIT_QUITTER_AMOUNT = 0
 
 /**
- * A forfeit before this many kicks have been taken pays nobody: it's less than
- * halfway through a full standard phase (KICKS_PER_SIDE kicks *each* side, so
- * 2*KICKS_PER_SIDE total), too little of a match for the remaining player to
- * have earned the win.
- */
-const MIN_KICKS_FOR_FORFEIT_AWARD = KICKS_PER_SIDE
-
-/**
  * Coin award rules for a finished 1v1 match. `shootoutStatus` is
  * room.shootout.status, which is always relative to slot 'a' — for a forfeit
  * this is already flipped by room.ts's `forfeit()` (leaver's slot loses), so
@@ -35,7 +27,8 @@ const MIN_KICKS_FOR_FORFEIT_AWARD = KICKS_PER_SIDE
  *
  * `kicksTaken` is how many kicks the shootout had resolved when it ended, and
  * `scores` is each slot's goal tally at that point. A forfeit before the match
- * is halfway played (see MIN_KICKS_FOR_FORFEIT_AWARD) normally pays nobody —
+ * is halfway played (`kicksPerSide` kicks, since both sides take that many;
+ * anything less is too little of a match to have earned the win) pays nobody —
  * neither the quitter nor the player left behind — *except* when the player
  * left behind was already ahead, in which case they still earned the win.
  * Both are ignored for completed matches, which played the full standard phase.
@@ -46,6 +39,7 @@ export function settleMatch(
   reason: SettleReason,
   kicksTaken: number,
   scores: { a: number; b: number },
+  kicksPerSide: number = KICKS_PER_SIDE,
 ): Award[] {
   const aWon = shootoutStatus === 'won'
   const winnerId = aWon ? players.aUserId : players.bUserId
@@ -53,7 +47,7 @@ export function settleMatch(
 
   // Early forfeit: too little of a match to pay out — unless the player left
   // behind was already leading, so they get their win regardless.
-  if (reason !== 'completed' && kicksTaken < MIN_KICKS_FOR_FORFEIT_AWARD) {
+  if (reason !== 'completed' && kicksTaken < kicksPerSide) {
     const winnerScore = aWon ? scores.a : scores.b
     const loserScore = aWon ? scores.b : scores.a
     if (winnerScore <= loserScore) return []

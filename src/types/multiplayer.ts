@@ -36,6 +36,10 @@ export type ServerMessage =
        * treat as the stock keeper. */
       opponentGkSkin?: string
       youGoFirst: boolean
+      /** Kicks each side gets before sudden death, for this match and its
+       * rematches. Absent from servers that predate it — those always play
+       * LEGACY_KICKS_PER_SIDE. */
+      kicksPerSide?: number
       /**
        * English question text. Kept for clients built before localisation —
        * they read this field and know nothing of `questionRefs`. New clients

@@ -20,6 +20,8 @@ export interface ShootoutState {
   stage: Stage
   kicks: Kick[]
   status: MatchStatus
+  /** Kicks each side gets before sudden death. */
+  kicksPerSide: number
 }
 
 export interface MatchResult {

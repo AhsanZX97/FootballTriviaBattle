@@ -1,4 +1,5 @@
 import type { ChallengeFailReason, ServerMessage } from '../../types/multiplayer'
+import { LEGACY_KICKS_PER_SIDE } from '../../game/shootout'
 import type { MultiplayerSocket } from '../../services/multiplayer/socket'
 import { connectWithAuth } from '../../services/multiplayer/socket'
 import { holdMessages } from '../../services/multiplayer/holdMessages'
@@ -187,6 +188,7 @@ export function createPresenceStore(
           opponentGkSkin: message.opponentGkSkin ?? null,
           youGoFirst: message.youGoFirst,
           questions: questionsFromMatchPayload(message, i18nStore.getLocale()),
+          kicksPerSide: message.kicksPerSide ?? LEGACY_KICKS_PER_SIDE,
           takeEarlyMessages: holdMessages(s),
         }
         // hand our socket to the match and stand down until we're back on the menu

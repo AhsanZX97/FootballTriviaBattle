@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useEquipped } from '../shop/useEquipped'
 import { strikerSkinFor } from '../../services/shopCatalogue'
-import type { Kick, Stage } from '../../types/match'
-import { getResult, KICKS_PER_SIDE } from '../../game/shootout'
+import type { ShootoutState, Stage } from '../../types/match'
+import { getResult } from '../../game/shootout'
 import { matchStore, QUESTION_TIME_SECONDS } from './store'
 import { PitchScene, type SceneFeedback } from './components/PitchScene'
 import { playerPortrait } from './playerPortrait'
@@ -31,10 +31,10 @@ type Props = {
 // ponytail: sub-components live in this file; split into components/ when
 // they grow (PitchScene already graduated there).
 
-function KickDots({ kicks, side }: { kicks: Kick[]; side: 'user' | 'cpu' }) {
+function KickDots({ shootout, side }: { shootout: ShootoutState; side: 'user' | 'cpu' }) {
   const t = useT()
-  const own = kicks.filter((k) => k.stage === (side === 'user' ? 'shoot' : 'keep'))
-  const slots = Math.max(KICKS_PER_SIDE, own.length)
+  const own = shootout.kicks.filter((k) => k.stage === (side === 'user' ? 'shoot' : 'keep'))
+  const slots = Math.max(shootout.kicksPerSide, own.length)
   return (
     <div className="match__dots" aria-label={t('match.kicksAria', { side })}>
       {Array.from({ length: slots }, (_, i) => {
@@ -271,7 +271,7 @@ export function MatchScreen({ onExit, onMainMenu }: Props) {
           <span key={shootout.userScore} className="match__score">
             {shootout.userScore}
           </span>
-          <KickDots kicks={shootout.kicks} side="user" />
+          <KickDots shootout={shootout} side="user" />
         </div>
         <span className="match__vs">–</span>
         <div className="match__team">
@@ -279,7 +279,7 @@ export function MatchScreen({ onExit, onMainMenu }: Props) {
           <span key={shootout.cpuScore} className="match__score">
             {shootout.cpuScore}
           </span>
-          <KickDots kicks={shootout.kicks} side="cpu" />
+          <KickDots shootout={shootout} side="cpu" />
         </div>
       </section>
 
