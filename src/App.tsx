@@ -6,6 +6,7 @@ import { MatchScreen } from './features/match/MatchScreen'
 import { matchStore } from './features/match/store'
 import { LobbyScreen } from './features/lobby/LobbyScreen'
 import { lobbyStore } from './features/lobby/store'
+import { DailyQuestionScreen } from './features/dailyQuestion/DailyQuestionScreen'
 import { LevelScreen } from './features/levels/LevelScreen'
 import { LevelQuestion } from './features/levels/LevelQuestion'
 import { LevelUnlockPopup } from './features/levels/LevelUnlockPopup'
@@ -29,7 +30,7 @@ import { playTheme, stopTheme } from './services/sound'
 import { isNative } from './services/platform'
 import { devMode } from './services/devMode'
 
-type Screen = 'intro' | 'lobby' | 'match' | 'auth' | 'test' | 'level' | 'levelQuestion'
+type Screen = 'intro' | 'lobby' | 'match' | 'auth' | 'test' | 'level' | 'levelQuestion' | 'dailyQuestion'
 
 // `null` in release builds, so the import and its chunk are dropped entirely.
 const TestModeScreen = __TEST_MODE__
@@ -204,7 +205,7 @@ function App() {
           // the server plays the match on without us.
           lobbyStore.cancel()
           setScreen('intro')
-        } else if (s === 'auth' || s === 'test' || s === 'level') setScreen('intro')
+        } else if (s === 'auth' || s === 'test' || s === 'level' || s === 'dailyQuestion') setScreen('intro')
         // in a match the on-screen buttons own every exit
       }).then((h) => {
         if (cancelled) h.remove()
@@ -273,6 +274,8 @@ function App() {
         onNext={(id) => setLevelQuestionId(id)}
       />
     )
+  } else if (screen === 'dailyQuestion') {
+    content = <DailyQuestionScreen onBack={() => setScreen('intro')} />
   } else if (screen === 'auth') {
     content = <AuthScreen onBack={() => setScreen('intro')} onAuthenticated={() => setScreen('intro')} />
   } else {
@@ -288,6 +291,7 @@ function App() {
           setScreen('level')
         }}
         onLockedLevel={setLockedLevel}
+        onDailyQuestion={() => setScreen('dailyQuestion')}
         onShop={() => setShopOpen(true)}
       />
     )

@@ -73,7 +73,7 @@ describe('IntroScreen', () => {
     expect(screen.getByRole('button', { name: /shop/i })).toBeDefined()
     expect(screen.getByRole('button', { name: 'ALL LEVELS' })).toBeDefined()
     expect(screen.getByRole('button', { name: 'Level 2, locked' })).toBeDefined()
-    expect(screen.getAllByRole('button')).toHaveLength(5)
+    expect(screen.getAllByRole('button')).toHaveLength(6)
     expect(screen.queryByRole('button', { name: /cpu/i })).toBeNull()
   })
 
@@ -87,6 +87,15 @@ describe('IntroScreen', () => {
     render(<IntroScreen />)
     const levels = screen.getByRole('region', { name: 'Levels' })
     expect(screen.getByTestId('daily-card').nextElementSibling).toBe(levels)
+  })
+
+  it('puts the question of the day at the top and opens it', () => {
+    const onDailyQuestion = vi.fn()
+    render(<IntroScreen onDailyQuestion={onDailyQuestion} />)
+    const card = screen.getByRole('button', { name: /^question of the day/i })
+    expect(card.nextElementSibling).toBe(screen.getByTestId('daily-card'))
+    fireEvent.click(card)
+    expect(onDailyQuestion).toHaveBeenCalled()
   })
 
   it('calls onPlayNow when Play 1v1 is clicked', () => {

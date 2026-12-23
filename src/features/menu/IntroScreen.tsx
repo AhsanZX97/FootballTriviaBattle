@@ -13,6 +13,7 @@ import { levelStore } from '../levels/store'
 import { levelUnlockStore } from '../levels/unlockStore'
 import { PrizeBadge } from '../levels/PrizeBadge'
 import { DailyChallengeCard } from '../challenges/components/DailyChallengeCard'
+import { DailyQuestionCard } from '../dailyQuestion/DailyQuestionCard'
 import { prizeArt } from '../levels/prizeArt'
 import './IntroScreen.css'
 import '../levels/LevelScreen.css'
@@ -26,11 +27,13 @@ type Props = {
   onOpenLevel?: (level: number) => void
   /** A locked level was tapped: offers to unlock it. */
   onLockedLevel?: (level: number) => void
+  /** Opens the question of the day. */
+  onDailyQuestion?: () => void
   /** Opens the shop popup (skins, balls, goal sounds). */
   onShop?: () => void
 }
 
-export function IntroScreen({ onPlayNow, onOpenLevel, onLockedLevel, onShop }: Props) {
+export function IntroScreen({ onPlayNow, onOpenLevel, onLockedLevel, onDailyQuestion, onShop }: Props) {
   const t = useT()
   useBottomBanner(true) // ad banner sits under the menu for as long as it's open
   const auth = useSyncExternalStore(authStore.subscribe, authStore.getState)
@@ -68,6 +71,7 @@ export function IntroScreen({ onPlayNow, onOpenLevel, onLockedLevel, onShop }: P
       </div>
 
       <div className="home__modes">
+        <DailyQuestionCard onOpen={onDailyQuestion} />
         <DailyChallengeCard />
 
         <section className="home__levels" aria-label="Levels">

@@ -89,6 +89,8 @@ export type AnalyticsEvent =
   | { name: 'shop_purchase'; props: { itemId: string; price: number; signedIn: boolean } }
   /** An owned item put on — whether players actually use what they buy. */
   | { name: 'item_equipped'; props: { slot: CustomizationSlot; itemId: string } }
+  /** The question of the day answered. Once per player per day at most. */
+  | { name: 'daily_question_answered'; props: { correct: boolean } }
   /** A completed daily challenge cashed in. */
   | { name: 'daily_challenge_claimed'; props: { id: string; reward: number } }
   /** The 7-day login reward claimed. `day` is the streak position, so the

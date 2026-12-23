@@ -40,7 +40,7 @@ function previousKey(now: Date): string {
 
 // xmur3 string hash -> mulberry32 PRNG: a tiny, dependency-free deterministic
 // seed so every device shows the same three challenges on the same date.
-function seededRandom(seed: string): () => number {
+export function seededRandom(seed: string): () => number {
   let h = 1779033703 ^ seed.length
   for (let i = 0; i < seed.length; i++) {
     h = Math.imul(h ^ seed.charCodeAt(i), 3432918353)
